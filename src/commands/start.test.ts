@@ -35,23 +35,33 @@ const runStart = async (effect: Effect.Effect<void, never, CaffeinateService>, r
     "ps -axo pid=,ppid=,comm=": PROCESS_TABLE,
     "ps -o comm= -p 60100": "/Applications/Cursor.app/Contents/MacOS/Cursor\n",
     "ps -o comm= -p 24976": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
-    "pgrep -x caffeinate": running && "42\n",
-    "ps -o pid=,ppid=,lstart=,args= -p 42": running && `42 ${ppid} ${lstart(new Date(Date.now() - 300_000))} ${running}\n`,
   }
+  const live = new Map<number, string>()
+  if (running) live.set(42, `42 ${ppid} ${lstart(new Date(Date.now() - 300_000))} ${running}\n`)
   const processLayer = Layer.succeed(ProcessService, {
     exec: (args: string[]) => {
       const command = args.join(" ")
       if (command === "pkill -x caffeinate") {
         killed = true
+        live.clear()
         return Effect.succeed("")
+      }
+      if (command === "pgrep -x caffeinate") {
+        return live.size > 0
+          ? Effect.succeed([...live.keys()].map((pid) => `${pid}\n`).join(""))
+          : Effect.fail(new ProcessError({ command, cause: "none running" }))
+      }
+      if (command.startsWith("ps -o pid=,ppid=,lstart=,args= -p ")) {
+        return Effect.succeed(args.at(-1)!.split(",").map((pid) => live.get(Number(pid)) ?? "").join(""))
       }
       const reply = replies[command]
       return reply !== undefined
         ? Effect.succeed(reply)
         : Effect.fail(new ProcessError({ command, cause: "none running" }))
     },
-    spawnDetached: (args: string[]) => {
+    spawnDetached: (args: string[], argv0: string) => {
       spawned = args
+      live.set(12345, `12345 1 ${lstart(new Date())} ${[argv0, ...args.slice(1)].join(" ")}\n`)
       return Effect.succeed(12345)
     },
   } as any)

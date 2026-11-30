@@ -34,7 +34,7 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
         return exe ? { kind: "app", pid: ppid, name: nameOf(exe) } : { kind: "unknown" }
       })
 
-    const detect = (): Effect.Effect<Option.Option<CaffeinateInfo>> =>
+    const find = (pick: (sessions: PsSession[]) => PsSession | undefined): Effect.Effect<Option.Option<CaffeinateInfo>> =>
       Effect.gen(function* () {
         const pgrepOutput = yield* proc.exec(["pgrep", "-x", "caffeinate"]).pipe(
           Effect.catchAll(() => Effect.succeed("")),
@@ -48,7 +48,7 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
         )
 
         const sessions = psOutput.split("\n").flatMap((line) => parsePsLine(line) ?? [])
-        const session = sessions.find((s) => s.ours) ?? sessions[0]
+        const session = pick(sessions)
         if (session === undefined) return Option.none()
 
         const { watchPid, ppid, ours, ...info } = session
@@ -59,6 +59,8 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
         const name = exe ? nameOf(exe) : `PID ${watchPid}`
         return Option.some({ ...info, watching: { pid: watchPid, name }, owner })
       })
+
+    const detect = () => find((sessions) => sessions.find((s) => s.ours) ?? sessions[0])
 
     const processes = (): Effect.Effect<ProcessEntry[], ProcessError> =>
       proc.exec(["ps", "-axo", "pid=,ppid=,comm="]).pipe(Effect.map(parsePsTable))
@@ -80,21 +82,11 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
         // Brief pause to let the process start, then detect to get full info
         yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 100)))
 
-        const info = yield* detect()
-        if (Option.isSome(info)) {
-          return info.value
+        const info = yield* find((sessions) => sessions.find((s) => s.pid === pid))
+        if (Option.isNone(info)) {
+          return yield* Effect.fail(new CaffeinateSpawnError({ message: "caffeinate exited as soon as it started" }))
         }
-
-        // Fallback: construct info from what we know
-        return {
-          pid,
-          flags,
-          startTime: new Date(),
-          duration: duration ?? null,
-          remaining: duration ?? null,
-          watching: watch ?? null,
-          owner: { kind: "latte" },
-        }
+        return info.value
       })
 
     const kill = (): Effect.Effect<void, NoCaffeinateError> =>
