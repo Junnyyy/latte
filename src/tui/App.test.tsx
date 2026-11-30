@@ -12,6 +12,7 @@ const activeInfo: CaffeinateInfo = {
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
 }
 
 const timedInfo: CaffeinateInfo = {
@@ -21,6 +22,7 @@ const timedInfo: CaffeinateInfo = {
   duration: 1800,
   remaining: 1740,
   watching: null,
+  owner: { kind: "latte" },
 }
 
 const noop = async (_spec?: StartSpec): Promise<TuiResult> => ({ ok: true, info: null })
@@ -45,6 +47,7 @@ const startedWith = (spec: StartSpec): CaffeinateInfo => ({
   duration: spec.duration ?? null,
   remaining: spec.duration ?? null,
   watching: spec.watch ?? null,
+  owner: { kind: "latte" },
 })
 
 const originalEnv = process.env.LATTE_FLAGS
@@ -86,6 +89,30 @@ describe("App", () => {
     const frame = lastFrame()
     expect(frame).toContain("Active")
     expect(frame).toContain("Remaining")
+  })
+
+  test("names the app that started a session latte did not", () => {
+    const foreign: CaffeinateInfo = { ...activeInfo, owner: { kind: "app", pid: 24976, name: "T3 Code" } }
+    const { lastFrame } = render(
+      <App onResolveWatch={unresolved} initialInfo={foreign} onStart={noop} onStop={noop} onDetect={async () => foreign} />,
+    )
+    const lines = lastFrame()!.split("\n").map((l) => l.trim())
+    expect(lines[lines.indexOf("● Active — preventing sleep") + 1]).toBe("Started by T3 Code (PID 24976)")
+  })
+
+  test("says another app started an orphaned session latte did not", () => {
+    const orphan: CaffeinateInfo = { ...activeInfo, owner: { kind: "unknown" } }
+    const { lastFrame } = render(
+      <App onResolveWatch={unresolved} initialInfo={orphan} onStart={noop} onStop={noop} onDetect={async () => orphan} />,
+    )
+    expect(lastFrame()).toContain("Started by another app")
+  })
+
+  test("names no owner for latte's own session", () => {
+    const { lastFrame } = render(
+      <App onResolveWatch={unresolved} initialInfo={activeInfo} onStart={noop} onStop={noop} onDetect={async () => activeInfo} />,
+    )
+    expect(lastFrame()).not.toContain("Started by")
   })
 
   test("renders what a watched session waits for instead of indefinite", () => {

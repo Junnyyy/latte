@@ -13,12 +13,14 @@ const session = (fields: Partial<CaffeinateInfo> = {}): CaffeinateInfo => ({
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
   ...fields,
 })
 const awake = new Set<Flag>(["i", "s"])
 const screen = new Set<Flag>(["d", "i", "s"])
 const cursor = { pid: 123, name: "Cursor" }
 const slack = { pid: 7, name: "Slack" }
+const t3 = { owner: { kind: "app", pid: 24976, name: "T3 Code" } } as const
 
 const on: Change = { kind: "on" }
 const off: Change = { kind: "off" }
@@ -45,6 +47,9 @@ const rows: [string, Change | Apply, CaffeinateInfo | null, ReadonlySet<Flag>, P
   ["apply restarts a watched session on the same process", apply, session({ watching: slack }), screen, starts({ flags: "-dis", watch: slack })],
   ["apply keeps both the seconds left and the watched process", apply, session({ duration: 600, watching: slack }), screen, starts({ flags: "-dis", duration: 540, watch: slack })],
   ["apply does not restart a timed session with no time left", apply, session({ duration: 60 }), screen, nothing],
+  ["on over another app's session with the same flags starts latte's own", on, session(t3), awake, starts({ flags: "-is" })],
+  ["off stops another app's session", off, session(t3), awake, { kind: "stop" }],
+  ["apply over another app's session does nothing", apply, session(t3), screen, nothing],
 ]
 
 describe("planChange", () => {

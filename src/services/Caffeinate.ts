@@ -1,8 +1,13 @@
 import { Effect, Option } from "effect"
 import { CaffeinateSpawnError, NoCaffeinateError, ProcessError } from "../errors/index.ts"
 import { ProcessService } from "./Process.ts"
-import type { CaffeinateInfo } from "../types/index.ts"
+import type { CaffeinateInfo, Owner } from "../types/index.ts"
 import { nameOf, parsePsTable, type ProcessEntry, type WatchTarget } from "../utils/watch.ts"
+
+/** `pgrep -x caffeinate` still matches it. */
+export const LATTE_ARGV0 = "latte/caffeinate"
+
+const LAUNCHD_PID = 1
 
 export interface StartSpec {
   flags: string
@@ -16,37 +21,46 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
   effect: Effect.gen(function* () {
     const proc = yield* ProcessService
 
-    const detect = (): Effect.Effect<Option.Option<CaffeinateInfo>> =>
+    const commOf = (pid: number): Effect.Effect<string> =>
+      proc.exec(["ps", "-o", "comm=", "-p", String(pid)]).pipe(
+        Effect.map((out) => out.trim()),
+        Effect.catchAll(() => Effect.succeed("")),
+      )
+
+    const ownerOf = (ppid: number): Effect.Effect<Owner> =>
       Effect.gen(function* () {
-        // Find caffeinate PIDs
+        if (ppid === LAUNCHD_PID) return { kind: "unknown" }
+        const exe = yield* commOf(ppid)
+        return exe ? { kind: "app", pid: ppid, name: nameOf(exe) } : { kind: "unknown" }
+      })
+
+    const find = (pick: (sessions: PsSession[]) => PsSession | undefined): Effect.Effect<Option.Option<CaffeinateInfo>> =>
+      Effect.gen(function* () {
         const pgrepOutput = yield* proc.exec(["pgrep", "-x", "caffeinate"]).pipe(
           Effect.catchAll(() => Effect.succeed("")),
         )
 
-        const pids = pgrepOutput.trim().split("\n").filter((l) => l.length > 0)
+        const pids = pgrepOutput.split("\n").map((l) => l.trim()).filter((l) => /^\d+$/.test(l))
         if (pids.length === 0) return Option.none()
 
-        const pid = parseInt(pids[0]!, 10)
-        if (isNaN(pid)) return Option.none()
-
-        // Get process details
-        const psOutput = yield* proc.exec(["ps", "-o", "pid=,lstart=,args=", "-p", String(pid)]).pipe(
+        const psOutput = yield* proc.exec(["ps", "-o", "pid=,ppid=,lstart=,args=", "-p", pids.join(",")]).pipe(
           Effect.catchAll(() => Effect.succeed("")),
         )
 
-        const line = psOutput.trim()
-        if (line.length === 0) return Option.none()
+        const sessions = psOutput.split("\n").flatMap((line) => parsePsLine(line) ?? [])
+        const session = pick(sessions)
+        if (session === undefined) return Option.none()
 
-        const { watchPid, ...info } = parsePsLine(line)
-        if (watchPid === null) return Option.some({ ...info, watching: null })
+        const { watchPid, ppid, ours, ...info } = session
+        const owner: Owner = ours ? { kind: "latte" } : yield* ownerOf(ppid)
+        if (watchPid === null) return Option.some({ ...info, watching: null, owner })
 
-        const exe = yield* proc.exec(["ps", "-o", "comm=", "-p", String(watchPid)]).pipe(
-          Effect.map((out) => out.trim()),
-          Effect.catchAll(() => Effect.succeed("")),
-        )
+        const exe = yield* commOf(watchPid)
         const name = exe ? nameOf(exe) : `PID ${watchPid}`
-        return Option.some({ ...info, watching: { pid: watchPid, name } })
+        return Option.some({ ...info, watching: { pid: watchPid, name }, owner })
       })
+
+    const detect = () => find((sessions) => sessions.find((s) => s.ours) ?? sessions[0])
 
     const processes = (): Effect.Effect<ProcessEntry[], ProcessError> =>
       proc.exec(["ps", "-axo", "pid=,ppid=,comm="]).pipe(Effect.map(parsePsTable))
@@ -61,27 +75,18 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
           args.push("-t", String(duration))
         }
 
-        const pid = yield* proc.spawnDetached(args).pipe(
+        const pid = yield* proc.spawnDetached(args, LATTE_ARGV0).pipe(
           Effect.mapError((e) => new CaffeinateSpawnError({ message: "Failed to spawn caffeinate", cause: e })),
         )
 
         // Brief pause to let the process start, then detect to get full info
         yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 100)))
 
-        const info = yield* detect()
-        if (Option.isSome(info)) {
-          return info.value
+        const info = yield* find((sessions) => sessions.find((s) => s.pid === pid))
+        if (Option.isNone(info)) {
+          return yield* Effect.fail(new CaffeinateSpawnError({ message: "caffeinate exited as soon as it started" }))
         }
-
-        // Fallback: construct info from what we know
-        return {
-          pid,
-          flags,
-          startTime: new Date(),
-          duration: duration ?? null,
-          remaining: duration ?? null,
-          watching: watch ?? null,
-        }
+        return info.value
       })
 
     const kill = (): Effect.Effect<void, NoCaffeinateError> =>
@@ -95,41 +100,39 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
   dependencies: [ProcessService.Default],
 }) {}
 
-/** Parse a ps output line into CaffeinateInfo, with the raw -w PID in place of its name. */
-function parsePsLine(line: string): Omit<CaffeinateInfo, "watching"> & { watchPid: number | null } {
-  // ps -o pid=,lstart=,args= format:
-  // "  42 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800"
-  const trimmed = line.trim()
+interface PsSession extends Omit<CaffeinateInfo, "watching" | "owner"> {
+  ppid: number
+  ours: boolean
+  watchPid: number | null
+}
 
-  // Extract PID (first number)
-  const pidMatch = trimmed.match(/^(\d+)\s+/)
-  const pid = pidMatch ? parseInt(pidMatch[1]!, 10) : 0
+/** `ps -o pid=,ppid=,lstart=,args=`, e.g. "  42     1 Mon Apr  6 10:00:00 2026 latte/caffeinate -is -t 1800". */
+const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d+)\s+(\S+)(.*)$/
 
-  // Extract start time — lstart format: "Mon Apr  6 10:00:00 2026"
-  // It comes after the PID and before "caffeinate"
-  const afterPid = trimmed.slice(pidMatch?.[0].length ?? 0)
-  const caffeinateIdx = afterPid.indexOf("caffeinate")
-  const lstartStr = caffeinateIdx > 0 ? afterPid.slice(0, caffeinateIdx).trim() : ""
-  const startTime = lstartStr ? new Date(lstartStr) : new Date()
+function parsePsLine(line: string): PsSession | null {
+  const match = line.match(PS_LINE)
+  if (match === null) return null
+  const [, pid, ppid, lstart, argv0, rest = ""] = match
+  const startTime = new Date(lstart!)
 
-  // Extract flags — everything after "caffeinate"
-  const argsStr = caffeinateIdx >= 0 ? afterPid.slice(caffeinateIdx) : ""
-  const flagMatch = argsStr.match(/caffeinate\s+(-[dimsu]+)/)
-  const flags = flagMatch ? flagMatch[1]! : ""
-
-  // Extract -t duration if present
-  const durationMatch = argsStr.match(/-t\s+(\d+)/)
+  const flags = rest.match(/^\s+(-[dimsu]+)/)?.[1] ?? ""
+  const durationMatch = rest.match(/-t\s+(\d+)/)
   const duration = durationMatch ? parseInt(durationMatch[1]!, 10) : null
-
-  const watchMatch = argsStr.match(/-w\s+(\d+)/)
+  const watchMatch = rest.match(/-w\s+(\d+)/)
   const watchPid = watchMatch ? parseInt(watchMatch[1]!, 10) : null
 
-  // Compute remaining time
-  let remaining: number | null = null
-  if (duration !== null) {
-    const elapsed = Math.floor((Date.now() - startTime.getTime()) / 1000)
-    remaining = Math.max(0, duration - elapsed)
-  }
+  const remaining = duration === null
+    ? null
+    : Math.max(0, duration - Math.floor((Date.now() - startTime.getTime()) / 1000))
 
-  return { pid, flags, startTime, duration, remaining, watchPid }
+  return {
+    pid: Number(pid),
+    ppid: Number(ppid),
+    ours: argv0 === LATTE_ARGV0,
+    flags,
+    startTime,
+    duration,
+    remaining,
+    watchPid,
+  }
 }

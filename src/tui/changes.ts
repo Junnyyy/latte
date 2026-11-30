@@ -31,12 +31,13 @@ export interface Situation {
 const nothing: Plan = { kind: "nothing" }
 
 export const planChange = (change: Change | Apply, { session, flags, now }: Situation): Plan => {
+  const ours = session?.owner.kind === "latte" ? session : null
   const start = (end: Omit<StartSpec, "flags">): Plan =>
     ({ kind: "start", spec: { flags: flagSetToString(flags), ...end } })
 
   switch (change.kind) {
     case "on":
-      return session && session.duration === null && session.watching === null && runsWith(session, flags)
+      return ours && ours.duration === null && ours.watching === null && runsWith(ours, flags)
         ? nothing
         : start({})
     case "timed":
@@ -46,12 +47,12 @@ export const planChange = (change: Change | Apply, { session, flags, now }: Situ
     case "off":
       return session ? { kind: "stop" } : nothing
     case "apply": {
-      if (!session || runsWith(session, flags)) return nothing
-      const left = remainingSeconds(session, now)
+      if (!ours || runsWith(ours, flags)) return nothing
+      const left = remainingSeconds(ours, now)
       if (left === 0) return nothing
       return start({
         ...(left !== null && { duration: left }),
-        ...(session.watching && { watch: session.watching }),
+        ...(ours.watching && { watch: ours.watching }),
       })
     }
   }

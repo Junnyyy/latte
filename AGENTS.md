@@ -32,6 +32,48 @@ release, and the `verify` helper then blocked every mutating drive. Run
 `pgrep -lx caffeinate` before you plan a drive. Read-only checks still work:
 `codesign --verify --strict`, `--version`, and `status`.
 
+`status` shows the owner of a foreign session, so it is a safe way to check
+ownership while another `caffeinate` runs. To check a latte-owned session
+beside a foreign one, start it with `CaffeinateService.start` from a script in
+the checkout. `start` runs no `pkill`. Stop that session by its PID afterwards.
+A script outside the checkout resolves a different `effect` from the Bun cache
+and fails with `self.build is not a function`.
+
+## Session ownership
+
+latte spawns `caffeinate` with argv0 `latte/caffeinate` (`LATTE_ARGV0` in
+`src/services/Caffeinate.ts`). `detect` prefers a session with that argv0. For
+any other session, it names the parent process as the owner. A parent PID of 1
+means the owner is unknown. Measured on macOS 27:
+
+- `pgrep -x` and `pkill -x` match the basename of argv0, so
+  `pgrep -x caffeinate` still finds `latte/caffeinate`. An argv0 without a
+  slash, such as `latte-caffeinate`, hides the process from `pgrep -x caffeinate`.
+- `ps -o comm=` and `ps -o args=` both show argv0. `pmset -g assertions` still
+  names the process `caffeinate`.
+- `ps -E` and `ps eww` do not show another process's environment, so an
+  environment variable cannot mark a session.
+- A `caffeinate` started by `latte on` is reparented to launchd (PPID 1) as
+  soon as latte exits. The parent PID cannot tell latte's sessions apart.
+- `pgrep` lists PIDs in ascending order. PIDs wrap, so a newer foreign session
+  can be listed before latte's own session. Before this change, `detect` took
+  the first PID and could show T3 Code's session in place of the user's.
+
+`ps -o lstart=` follows the locale. Under `fr_FR.UTF-8` it prints
+`dim. 29 nov. 22:55:57 2026`, and under `ja_JP.UTF-8` it prints
+`日 11/29 22:55:57 2026`. `ProcessService.exec` sets `LC_ALL=C` for every
+command it runs. `Bun.spawn` without `env` passes the environment the process
+started with, not later edits to `process.env`. A test that needs another
+locale must start a fresh process with that locale, as
+`src/services/Process.test.ts` does.
+
+`start` looks up the PID it spawned. It fails when that PID is gone, which
+happens when `-w` names a process that has already exited. It never returns
+another session in its place.
+
+A session started by latte 0.4.1 or earlier has no marker. While its latte
+TUI still runs, it reads as `Started by: latte`.
+
 A `caffeinate` started from the TUI is in latte's process group. If latte is the
 session leader of its terminal, a hangup kills that `caffeinate` too. Run latte
 under a job-control shell in a PTY, as a terminal tab does, or quit-then-check

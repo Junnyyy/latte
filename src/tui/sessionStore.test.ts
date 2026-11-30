@@ -14,6 +14,7 @@ const session = (fields: Partial<CaffeinateInfo> = {}): CaffeinateInfo => ({
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
   ...fields,
 })
 const startedAs = (spec: StartSpec): TuiResult => ({
@@ -315,9 +316,11 @@ describe("the status tick", () => {
   })
 })
 
-test("the initial flags come from a running session, else the awake preset", () => {
+test("the initial flags come from latte's running session, else the awake preset", () => {
   expect(createSessionStore(fakeIO().io, session({ flags: "-dis" })).getSnapshot().flags)
     .toEqual(new Set<Flag>(["d", "i", "s"]))
+  expect(createSessionStore(fakeIO().io, session({ flags: "-dis", owner: { kind: "unknown" } })).getSnapshot().flags)
+    .toEqual(new Set<Flag>(["i", "s"]))
   expect(createSessionStore(fakeIO().io, null).getSnapshot().flags)
     .toEqual(new Set<Flag>(["i", "s"]))
 })

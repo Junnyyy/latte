@@ -7,7 +7,7 @@ import { describeEnd, parseDuration, formatDuration } from "../utils/duration.ts
 import { promptYesNo } from "../utils/prompt.ts"
 import { describeFlags, PRESET_LID_NOTE, type Selection } from "../utils/flags.ts"
 import { resolveFlags } from "../utils/resolveFlags.ts"
-import { resolveWatchTarget } from "../utils/watch.ts"
+import { ownerName, resolveWatchTarget } from "../utils/watch.ts"
 
 export interface StartRequest {
   selection: Selection
@@ -31,12 +31,13 @@ export const startHandler = ({ selection, duration, watch }: StartRequest) =>
 
     const existing = yield* svc.detect()
     if (Option.isSome(existing)) {
-      const { startTime, duration: running, watching } = existing.value
+      const { startTime, duration: running, watching, owner } = existing.value
       const elapsed = Math.floor((Date.now() - startTime.getTime()) / 1000)
       const runningEnd = describeEnd(running, watching) ?? "indefinite"
+      const by = ownerName(owner)
 
       yield* Console.log(
-        `${yellow("⚠")} Caffeinate is already running (${formatDuration(elapsed)}, ${runningEnd})`,
+        `${yellow("⚠")} Caffeinate is already running (${formatDuration(elapsed)}, ${runningEnd})${by === null ? "" : `, started by ${by}`}`,
       )
 
       const confirmed = yield* Effect.promise(() =>

@@ -1,5 +1,10 @@
 import type { WatchTarget } from "../utils/watch.ts"
 
+export type Owner =
+  | { kind: "latte" }
+  | { kind: "app"; pid: number; name: string }
+  | { kind: "unknown" }
+
 export interface CaffeinateInfo {
   pid: number
   flags: string
@@ -8,6 +13,7 @@ export interface CaffeinateInfo {
   remaining: number | null
   /** The process whose exit ends the session (caffeinate -w). */
   watching: WatchTarget | null
+  owner: Owner
 }
 
 export type WatchResult =

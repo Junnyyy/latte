@@ -5,7 +5,7 @@ description: Drive the latte CLI and Ink TUI the way a user does and capture pro
 
 # Verify latte
 
-latte wraps macOS `caffeinate`. Its only state is the system-wide `caffeinate` process: it finds one with `pgrep -x caffeinate` and stops all of them with `pkill -x caffeinate`. A run cannot be isolated from other `caffeinate` processes on the machine. The helper refuses every mutating drive while a `caffeinate` it did not start is alive. Do not work around that refusal. Ask the user.
+latte wraps macOS `caffeinate`. Its only state is the system-wide `caffeinate` process: it spawns `caffeinate` with argv0 `latte/caffeinate`, so `caffeinate-after.txt` shows `latte/caffeinate <flags>` for latte's sessions. It finds sessions with `pgrep -x caffeinate`, prefers its own, and stops all of them with `pkill -x caffeinate`. A run cannot be isolated from other `caffeinate` processes on the machine. The helper refuses every mutating drive while a `caffeinate` it did not start is alive. Do not work around that refusal. Ask the user.
 
 Every command goes through `.claude/skills/verify/latte-verify`. Run it from anywhere in the checkout. Shell state does not persist between tool calls, so prefix each call with the literal run dir.
 

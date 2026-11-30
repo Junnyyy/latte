@@ -2,6 +2,7 @@ import { Console, Effect, Option } from "effect"
 import { CaffeinateService } from "../services/Caffeinate.ts"
 import { fail } from "../utils/exit.ts"
 import { bold, green, dim } from "../utils/format.ts"
+import { ownerName } from "../utils/watch.ts"
 
 export const offHandler = () =>
   Effect.gen(function* () {
@@ -14,7 +15,8 @@ export const offHandler = () =>
     }
 
     yield* svc.kill().pipe(Effect.catchAll(() => Effect.void))
-    yield* Console.log(`${bold("☕")} ${green("Caffeinate stopped")}`)
+    const by = ownerName(existing.value.owner)
+    yield* Console.log(`${bold("☕")} ${green("Caffeinate stopped")}${by === null ? "" : ` (started by ${by})`}`)
   }).pipe(
     Effect.catchAll((e: unknown) => fail(`Error: ${e instanceof Error ? e.message : String(e)}`)),
   )

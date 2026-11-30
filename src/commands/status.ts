@@ -15,10 +15,15 @@ export const statusHandler = () =>
       return
     }
 
-    const { flags, startTime, duration, remaining, watching } = info.value
+    const { flags, startTime, duration, remaining, watching, owner } = info.value
     const elapsed = Math.floor((Date.now() - startTime.getTime()) / 1000)
 
     yield* Console.log(`${bold("☕")} ${green("Active")} — ${describeFlags(flags)}`)
+    if (owner.kind === "app") {
+      yield* Console.log(`   Started by: ${owner.name} ${dim(`(PID ${owner.pid})`)}`)
+    } else if (owner.kind === "unknown") {
+      yield* Console.log("   Started by: another app")
+    }
     yield* Console.log(`   Running for: ${formatDuration(elapsed)}`)
 
     if (watching !== null) {
