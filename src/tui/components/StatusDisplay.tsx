@@ -33,6 +33,10 @@ export const StatusDisplay: React.FC<Props> = ({ session }) => {
   return (
     <Box flexDirection="column">
       <Text color="green">● Active — preventing sleep</Text>
+      {info.owner.kind === "app" && (
+        <Text color="yellow">  Started by {info.owner.name} <Text dimColor>(PID {info.owner.pid})</Text></Text>
+      )}
+      {info.owner.kind === "unknown" && <Text color="yellow">  Started by another app</Text>}
       <Text>  {describeFlags(info.flags)}</Text>
       <Text>  Running for {formatDuration(elapsed)}</Text>
       {info.watching && (

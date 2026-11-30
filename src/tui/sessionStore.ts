@@ -55,7 +55,7 @@ const unexpected = (e: unknown) => `Unexpected error: ${e instanceof Error ? e.m
 export const createSessionStore = (io: SessionIO, initial: CaffeinateInfo | null): SessionStore => {
   let snapshot: Snapshot = {
     session: initial && { info: initial, at: io.now() },
-    flags: (initial && parseFlagString(initial.flags)) ?? initialFlagSet(),
+    flags: (initial?.owner.kind === "latte" ? parseFlagString(initial.flags) : null) ?? initialFlagSet(),
     error: null,
   }
   const listeners = new Set<() => void>()
