@@ -3,10 +3,11 @@ import { ProcessError } from "../errors/index.ts"
 
 export class ProcessService extends Effect.Service<ProcessService>()("ProcessService", {
   sync: () => ({
+    /** Runs with `LC_ALL=C`, so `ps` prints dates in the shape latte parses. */
     exec: (args: string[]) =>
       Effect.tryPromise({
         try: async () => {
-          const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" })
+          const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe", env: { ...process.env, LC_ALL: "C" } })
           const exitCode = await proc.exited
           const stdout = await new Response(proc.stdout).text()
           const stderr = await new Response(proc.stderr).text()
