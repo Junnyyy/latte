@@ -1,8 +1,11 @@
 import { Effect, Option } from "effect"
 import { CaffeinateSpawnError, NoCaffeinateError, ProcessError } from "../errors/index.ts"
 import { ProcessService } from "./Process.ts"
-import type { CaffeinateInfo } from "../types/index.ts"
+import type { CaffeinateInfo, Owner } from "../types/index.ts"
 import { nameOf, parsePsTable, type ProcessEntry, type WatchTarget } from "../utils/watch.ts"
+
+/** The argv[0] latte gives caffeinate, so `ps` shows which sessions are latte's. `pgrep -x caffeinate` still matches it. */
+export const LATTE_ARGV0 = "latte/caffeinate"
 
 export interface StartSpec {
   flags: string
@@ -16,36 +19,43 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
   effect: Effect.gen(function* () {
     const proc = yield* ProcessService
 
+    const commOf = (pid: number): Effect.Effect<string> =>
+      proc.exec(["ps", "-o", "comm=", "-p", String(pid)]).pipe(
+        Effect.map((out) => out.trim()),
+        Effect.catchAll(() => Effect.succeed("")),
+      )
+
+    const ownerOf = (ppid: number): Effect.Effect<Owner> =>
+      Effect.gen(function* () {
+        if (ppid === 1) return { kind: "unknown" }
+        const exe = yield* commOf(ppid)
+        return exe ? { kind: "app", pid: ppid, name: nameOf(exe) } : { kind: "unknown" }
+      })
+
     const detect = (): Effect.Effect<Option.Option<CaffeinateInfo>> =>
       Effect.gen(function* () {
-        // Find caffeinate PIDs
         const pgrepOutput = yield* proc.exec(["pgrep", "-x", "caffeinate"]).pipe(
           Effect.catchAll(() => Effect.succeed("")),
         )
 
-        const pids = pgrepOutput.trim().split("\n").filter((l) => l.length > 0)
+        const pids = pgrepOutput.split("\n").map((l) => l.trim()).filter((l) => /^\d+$/.test(l))
         if (pids.length === 0) return Option.none()
 
-        const pid = parseInt(pids[0]!, 10)
-        if (isNaN(pid)) return Option.none()
-
-        // Get process details
-        const psOutput = yield* proc.exec(["ps", "-o", "pid=,lstart=,args=", "-p", String(pid)]).pipe(
+        const psOutput = yield* proc.exec(["ps", "-o", "pid=,ppid=,lstart=,args=", "-p", pids.join(",")]).pipe(
           Effect.catchAll(() => Effect.succeed("")),
         )
 
-        const line = psOutput.trim()
-        if (line.length === 0) return Option.none()
+        const sessions = psOutput.split("\n").flatMap((line) => parsePsLine(line) ?? [])
+        const session = sessions.find((s) => s.ours) ?? sessions[0]
+        if (session === undefined) return Option.none()
 
-        const { watchPid, ...info } = parsePsLine(line)
-        if (watchPid === null) return Option.some({ ...info, watching: null })
+        const { watchPid, ppid, ours, ...info } = session
+        const owner: Owner = ours ? { kind: "latte" } : yield* ownerOf(ppid)
+        if (watchPid === null) return Option.some({ ...info, watching: null, owner })
 
-        const exe = yield* proc.exec(["ps", "-o", "comm=", "-p", String(watchPid)]).pipe(
-          Effect.map((out) => out.trim()),
-          Effect.catchAll(() => Effect.succeed("")),
-        )
+        const exe = yield* commOf(watchPid)
         const name = exe ? nameOf(exe) : `PID ${watchPid}`
-        return Option.some({ ...info, watching: { pid: watchPid, name } })
+        return Option.some({ ...info, watching: { pid: watchPid, name }, owner })
       })
 
     const processes = (): Effect.Effect<ProcessEntry[], ProcessError> =>
@@ -61,7 +71,7 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
           args.push("-t", String(duration))
         }
 
-        const pid = yield* proc.spawnDetached(args).pipe(
+        const pid = yield* proc.spawnDetached(args, LATTE_ARGV0).pipe(
           Effect.mapError((e) => new CaffeinateSpawnError({ message: "Failed to spawn caffeinate", cause: e })),
         )
 
@@ -81,6 +91,7 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
           duration: duration ?? null,
           remaining: duration ?? null,
           watching: watch ?? null,
+          owner: { kind: "latte" },
         }
       })
 
@@ -95,41 +106,39 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
   dependencies: [ProcessService.Default],
 }) {}
 
-/** Parse a ps output line into CaffeinateInfo, with the raw -w PID in place of its name. */
-function parsePsLine(line: string): Omit<CaffeinateInfo, "watching"> & { watchPid: number | null } {
-  // ps -o pid=,lstart=,args= format:
-  // "  42 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800"
-  const trimmed = line.trim()
+interface PsSession extends Omit<CaffeinateInfo, "watching" | "owner"> {
+  ppid: number
+  ours: boolean
+  watchPid: number | null
+}
 
-  // Extract PID (first number)
-  const pidMatch = trimmed.match(/^(\d+)\s+/)
-  const pid = pidMatch ? parseInt(pidMatch[1]!, 10) : 0
+/** `ps -o pid=,ppid=,lstart=,args=`, e.g. "  42     1 Mon Apr  6 10:00:00 2026 latte/caffeinate -is -t 1800". */
+const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d+)\s+(\S+)(.*)$/
 
-  // Extract start time — lstart format: "Mon Apr  6 10:00:00 2026"
-  // It comes after the PID and before "caffeinate"
-  const afterPid = trimmed.slice(pidMatch?.[0].length ?? 0)
-  const caffeinateIdx = afterPid.indexOf("caffeinate")
-  const lstartStr = caffeinateIdx > 0 ? afterPid.slice(0, caffeinateIdx).trim() : ""
-  const startTime = lstartStr ? new Date(lstartStr) : new Date()
+function parsePsLine(line: string): PsSession | null {
+  const match = line.match(PS_LINE)
+  if (match === null) return null
+  const [, pid, ppid, lstart, argv0, rest = ""] = match
+  const startTime = new Date(lstart!)
 
-  // Extract flags — everything after "caffeinate"
-  const argsStr = caffeinateIdx >= 0 ? afterPid.slice(caffeinateIdx) : ""
-  const flagMatch = argsStr.match(/caffeinate\s+(-[dimsu]+)/)
-  const flags = flagMatch ? flagMatch[1]! : ""
-
-  // Extract -t duration if present
-  const durationMatch = argsStr.match(/-t\s+(\d+)/)
+  const flags = rest.match(/^\s+(-[dimsu]+)/)?.[1] ?? ""
+  const durationMatch = rest.match(/-t\s+(\d+)/)
   const duration = durationMatch ? parseInt(durationMatch[1]!, 10) : null
-
-  const watchMatch = argsStr.match(/-w\s+(\d+)/)
+  const watchMatch = rest.match(/-w\s+(\d+)/)
   const watchPid = watchMatch ? parseInt(watchMatch[1]!, 10) : null
 
-  // Compute remaining time
-  let remaining: number | null = null
-  if (duration !== null) {
-    const elapsed = Math.floor((Date.now() - startTime.getTime()) / 1000)
-    remaining = Math.max(0, duration - elapsed)
-  }
+  const remaining = duration === null
+    ? null
+    : Math.max(0, duration - Math.floor((Date.now() - startTime.getTime()) / 1000))
 
-  return { pid, flags, startTime, duration, remaining, watchPid }
+  return {
+    pid: Number(pid),
+    ppid: Number(ppid),
+    ours: argv0 === LATTE_ARGV0,
+    flags,
+    startTime,
+    duration,
+    remaining,
+    watchPid,
+  }
 }

@@ -23,10 +23,11 @@ export class ProcessService extends Effect.Service<ProcessService>()("ProcessSer
       }),
 
     /** Spawn a detached process that outlives the parent. Returns the PID. */
-    spawnDetached: (args: string[]) =>
+    spawnDetached: (args: string[], argv0?: string) =>
       Effect.try({
         try: () => {
           const proc = Bun.spawn(args, {
+            argv0,
             stdout: "ignore",
             stderr: "ignore",
             stdin: "ignore",

@@ -14,6 +14,7 @@ const session = (fields: Partial<CaffeinateInfo> = {}): CaffeinateInfo => ({
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
   ...fields,
 })
 const startedAs = (spec: StartSpec): TuiResult => ({

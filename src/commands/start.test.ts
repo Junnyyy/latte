@@ -20,6 +20,12 @@ const PROCESS_TABLE = `
 60101 60100 /Applications/Cursor.app/Contents/Frameworks/Cursor Helper (Renderer).app/Contents/MacOS/Cursor Helper (Renderer)
 `
 
+/** A date as `ps -o lstart=` prints it, e.g. "Mon Apr  6 10:00:00 2026". */
+const lstart = (date: Date) => {
+  const [weekday, month, day, year, time] = date.toString().split(" ")
+  return `${weekday} ${month} ${day!.replace(/^0/, " ")} ${time} ${year}`
+}
+
 const strip = (args: unknown[]) => args.join(" ").replace(/\x1b\[[0-9;]*m/g, "")
 
 /**
@@ -34,7 +40,7 @@ const runStart = async (effect: Effect.Effect<void, never, CaffeinateService>, r
     "ps -axo pid=,ppid=,comm=": PROCESS_TABLE,
     "ps -o comm= -p 60100": "/Applications/Cursor.app/Contents/MacOS/Cursor\n",
     "pgrep -x caffeinate": running && "42\n",
-    "ps -o pid=,lstart=,args= -p 42": running && `42 ${new Date(Date.now() - 300_000).toString().slice(0, 24)} ${running}\n`,
+    "ps -o pid=,ppid=,lstart=,args= -p 42": running && `42 1 ${lstart(new Date(Date.now() - 300_000))} ${running}\n`,
   }
   const processLayer = Layer.succeed(ProcessService, {
     exec: (args: string[]) => {

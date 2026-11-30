@@ -48,7 +48,7 @@ describe("CaffeinateService.detect", () => {
     const result = await runWithMock(
       {
         pgrep: "42\n",
-        ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -imsu\n",
+        ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -imsu\n",
       },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
@@ -67,7 +67,7 @@ describe("CaffeinateService.detect", () => {
     const result = await runWithMock(
       {
         pgrep: "42\n",
-        ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800\n",
+        ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800\n",
       },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
@@ -86,7 +86,7 @@ describe("CaffeinateService.detect", () => {
     const result = await runWithMock(
       {
         pgrep: "42\n",
-        ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -t 1800\n",
+        ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -t 1800\n",
       },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
@@ -105,7 +105,7 @@ describe("CaffeinateService.detect", () => {
       {
         pgrep: "42\n",
         "comm=": "/Applications/Cursor.app/Contents/MacOS/Cursor\n",
-        ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -is -w 4242\n",
+        ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -is -w 4242\n",
       },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
@@ -121,7 +121,7 @@ describe("CaffeinateService.detect", () => {
       {
         pgrep: "42\n",
         "comm=": new Error("gone"),
-        ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -is -w 4242 -t 600\n",
+        ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -is -w 4242 -t 600\n",
       },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
@@ -134,13 +134,68 @@ describe("CaffeinateService.detect", () => {
 
   test("a session without -w watches nothing", async () => {
     const result = await runWithMock(
-      { pgrep: "42\n", ps: "42 Mon Apr  6 10:00:00 2026 caffeinate -is\n" },
+      { pgrep: "42\n", ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -is\n" },
       Effect.gen(function* () {
         const svc = yield* CaffeinateService
         return yield* svc.detect()
       }),
     )
     expect(Option.getOrThrow(result).watching).toBeNull()
+  })
+})
+
+describe("CaffeinateService.detect ownership", () => {
+  const detect = (responses: Record<string, string | Error>) =>
+    runWithMock(
+      responses,
+      Effect.gen(function* () {
+        const svc = yield* CaffeinateService
+        return Option.getOrThrow(yield* svc.detect())
+      }),
+    )
+
+  test("prefers latte's session when another app's is listed first", async () => {
+    const info = await detect({
+      pgrep: "57131\n88991\n",
+      "comm=": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
+      ps: [
+        "57131 24976 Sun Nov 29 22:18:00 2026 caffeinate -i -w 24976",
+        "88991 20325 Sun Nov 29 15:00:00 2026 latte/caffeinate -dis -w 24976",
+      ].join("\n"),
+    })
+    expect(info.pid).toBe(88991)
+    expect(info.owner).toEqual({ kind: "latte" })
+    expect(info.flags).toBe("-dis")
+    expect(info.startTime).toEqual(new Date("Sun Nov 29 15:00:00 2026"))
+  })
+
+  test("names the app that started a session latte did not", async () => {
+    const info = await detect({
+      pgrep: "57131\n",
+      "comm= -p 24976": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
+      ps: "57131 24976 Sun Nov 29 22:18:00 2026 caffeinate -i -w 24976\n",
+    })
+    expect(info.owner).toEqual({ kind: "app", pid: 24976, name: "T3 Code" })
+  })
+
+  test("an orphaned session latte did not start has an unknown owner", async () => {
+    const info = await detect({ pgrep: "42\n", ps: "42 1 Mon Apr  6 10:00:00 2026 caffeinate -is\n" })
+    expect(info.owner).toEqual({ kind: "unknown" })
+  })
+
+  test("a parent that can't be looked up leaves the owner unknown", async () => {
+    const info = await detect({
+      pgrep: "42\n",
+      "comm=": new Error("gone"),
+      ps: "42 500 Mon Apr  6 10:00:00 2026 caffeinate -is\n",
+    })
+    expect(info.owner).toEqual({ kind: "unknown" })
+  })
+
+  test("reads a latte session's flags, timeout and start time", async () => {
+    const info = await detect({ pgrep: "42\n", ps: "  42     1 Mon Apr  6 10:00:00 2026 latte/caffeinate -is -t 1800\n" })
+    expect(info).toMatchObject({ pid: 42, flags: "-is", duration: 1800, owner: { kind: "latte" } })
+    expect(info.startTime).toEqual(new Date("Mon Apr  6 10:00:00 2026"))
   })
 })
 
@@ -168,7 +223,7 @@ describe("CaffeinateService.start", () => {
         Layer.succeed(ProcessService, {
           exec: (args: string[]) => {
             if (args.join(" ").includes("pgrep")) return Effect.fail(new ProcessError({ command: "", cause: "" }))
-            if (args.join(" ").includes("ps")) return Effect.succeed("12345 Mon Apr  6 10:00:00 2026 caffeinate -imsu\n")
+            if (args.join(" ").includes("ps")) return Effect.succeed("12345 1 Mon Apr  6 10:00:00 2026 caffeinate -imsu\n")
             return Effect.succeed("")
           },
           spawnDetached: (args: string[]) => {
@@ -190,6 +245,31 @@ describe("CaffeinateService.start", () => {
     expect(result.pid).toBe(12345)
   })
 
+  test("spawns caffeinate as latte/caffeinate so ps shows the session is latte's", async () => {
+    let spawnedArgv0: string | undefined
+    const testLayer = CaffeinateService.DefaultWithoutDependencies.pipe(
+      Layer.provide(
+        Layer.succeed(ProcessService, {
+          exec: (args: string[]) => Effect.fail(new ProcessError({ command: args.join(" "), cause: "" })),
+          spawnDetached: (_args: string[], argv0?: string) => {
+            spawnedArgv0 = argv0
+            return Effect.succeed(12345)
+          },
+        } as any),
+      ),
+    )
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const svc = yield* CaffeinateService
+        return yield* svc.start({ flags: "-is" })
+      }).pipe(Effect.provide(testLayer)),
+    )
+
+    expect(spawnedArgv0).toBe("latte/caffeinate")
+    expect(result.owner).toEqual({ kind: "latte" })
+  })
+
   test("spawns caffeinate with -t for timed session", async () => {
     let spawnedArgs: string[] = []
     const testLayer = CaffeinateService.DefaultWithoutDependencies.pipe(
@@ -197,7 +277,7 @@ describe("CaffeinateService.start", () => {
         Layer.succeed(ProcessService, {
           exec: (args: string[]) => {
             if (args.join(" ").includes("pgrep")) return Effect.fail(new ProcessError({ command: "", cause: "" }))
-            if (args.join(" ").includes("ps")) return Effect.succeed("12345 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800\n")
+            if (args.join(" ").includes("ps")) return Effect.succeed("12345 1 Mon Apr  6 10:00:00 2026 caffeinate -imsu -t 1800\n")
             return Effect.succeed("")
           },
           spawnDetached: (args: string[]) => {
@@ -251,7 +331,7 @@ describe("CaffeinateService.start", () => {
         Layer.succeed(ProcessService, {
           exec: (args: string[]) => {
             if (args.join(" ").includes("pgrep")) return Effect.fail(new ProcessError({ command: "", cause: "" }))
-            if (args.join(" ").includes("ps")) return Effect.succeed("12345 Mon Apr  6 10:00:00 2026 caffeinate -dimsu\n")
+            if (args.join(" ").includes("ps")) return Effect.succeed("12345 1 Mon Apr  6 10:00:00 2026 caffeinate -dimsu\n")
             return Effect.succeed("")
           },
           spawnDetached: (args: string[]) => {
@@ -280,7 +360,7 @@ describe("CaffeinateService.start", () => {
         Layer.succeed(ProcessService, {
           exec: (args: string[]) => {
             if (args.join(" ").includes("pgrep")) return Effect.fail(new ProcessError({ command: "", cause: "" }))
-            if (args.join(" ").includes("ps")) return Effect.succeed("12345 Mon Apr  6 10:00:00 2026 caffeinate\n")
+            if (args.join(" ").includes("ps")) return Effect.succeed("12345 1 Mon Apr  6 10:00:00 2026 caffeinate\n")
             return Effect.succeed("")
           },
           spawnDetached: (args: string[]) => {

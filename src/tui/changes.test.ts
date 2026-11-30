@@ -13,6 +13,7 @@ const session = (fields: Partial<CaffeinateInfo> = {}): CaffeinateInfo => ({
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
   ...fields,
 })
 const awake = new Set<Flag>(["i", "s"])

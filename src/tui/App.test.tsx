@@ -12,6 +12,7 @@ const activeInfo: CaffeinateInfo = {
   duration: null,
   remaining: null,
   watching: null,
+  owner: { kind: "latte" },
 }
 
 const timedInfo: CaffeinateInfo = {
@@ -21,6 +22,7 @@ const timedInfo: CaffeinateInfo = {
   duration: 1800,
   remaining: 1740,
   watching: null,
+  owner: { kind: "latte" },
 }
 
 const noop = async (_spec?: StartSpec): Promise<TuiResult> => ({ ok: true, info: null })
@@ -45,6 +47,7 @@ const startedWith = (spec: StartSpec): CaffeinateInfo => ({
   duration: spec.duration ?? null,
   remaining: spec.duration ?? null,
   watching: spec.watch ?? null,
+  owner: { kind: "latte" },
 })
 
 const originalEnv = process.env.LATTE_FLAGS
