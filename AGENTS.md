@@ -59,6 +59,18 @@ means the owner is unknown. Measured on macOS 27:
   can be listed before latte's own session. Before this change, `detect` took
   the first PID and could show T3 Code's session in place of the user's.
 
+`ps -o lstart=` follows the locale. Under `fr_FR.UTF-8` it prints
+`dim. 29 nov. 22:55:57 2026`, and under `ja_JP.UTF-8` it prints
+`日 11/29 22:55:57 2026`. `ProcessService.exec` sets `LC_ALL=C` for every
+command it runs. `Bun.spawn` without `env` passes the environment the process
+started with, not later edits to `process.env`. A test that needs another
+locale must start a fresh process with that locale, as
+`src/services/Process.test.ts` does.
+
+`start` looks up the PID it spawned. It fails when that PID is gone, which
+happens when `-w` names a process that has already exited. It never returns
+another session in its place.
+
 A session started by latte 0.4.1 or earlier has no marker. While its latte
 TUI still runs, it reads as `Started by: latte`.
 
