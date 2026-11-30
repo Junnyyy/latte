@@ -60,7 +60,6 @@ const genericMatcher = (query: string) => {
 export const nameOf = (exe: string): string =>
   KNOWN_APPS.find((app) => app.matches(exe))?.name ?? exe.match(BUNDLE_EXECUTABLE)?.[1] ?? basename(exe)
 
-/** Who started a session, for people: "T3 Code", "another app", or null for latte's own. */
 export const ownerName = (owner: Owner): string | null => {
   switch (owner.kind) {
     case "latte":

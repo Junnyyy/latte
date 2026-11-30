@@ -15,7 +15,6 @@ const EXECUTABLES: Record<string, string> = {
   "24976": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
 }
 
-/** `psArgs` is the running caffeinate's argv, `ppid` its parent. */
 const statusLines = async (psArgs: string, ppid = 1) => {
   const processLayer = Layer.succeed(ProcessService, {
     exec: (args: string[]) => {

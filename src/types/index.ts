@@ -1,11 +1,8 @@
 import type { WatchTarget } from "../utils/watch.ts"
 
-/** Who started a caffeinate session. */
 export type Owner =
   | { kind: "latte" }
-  /** The parent process of a session latte did not start. */
   | { kind: "app"; pid: number; name: string }
-  /** The parent is launchd (PPID 1) or could not be read. */
   | { kind: "unknown" }
 
 export interface CaffeinateInfo {

@@ -30,7 +30,6 @@ export interface Situation {
 
 const nothing: Plan = { kind: "nothing" }
 
-/** `on` and `apply` reason about latte's own session. `off` stops any session. */
 export const planChange = (change: Change | Apply, { session, flags, now }: Situation): Plan => {
   const ours = session?.owner.kind === "latte" ? session : null
   const start = (end: Omit<StartSpec, "flags">): Plan =>

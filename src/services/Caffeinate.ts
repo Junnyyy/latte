@@ -4,8 +4,10 @@ import { ProcessService } from "./Process.ts"
 import type { CaffeinateInfo, Owner } from "../types/index.ts"
 import { nameOf, parsePsTable, type ProcessEntry, type WatchTarget } from "../utils/watch.ts"
 
-/** The argv[0] latte gives caffeinate, so `ps` shows which sessions are latte's. `pgrep -x caffeinate` still matches it. */
+/** `pgrep -x caffeinate` still matches it. */
 export const LATTE_ARGV0 = "latte/caffeinate"
+
+const LAUNCHD_PID = 1
 
 export interface StartSpec {
   flags: string
@@ -27,7 +29,7 @@ export class CaffeinateService extends Effect.Service<CaffeinateService>()("Caff
 
     const ownerOf = (ppid: number): Effect.Effect<Owner> =>
       Effect.gen(function* () {
-        if (ppid === 1) return { kind: "unknown" }
+        if (ppid === LAUNCHD_PID) return { kind: "unknown" }
         const exe = yield* commOf(ppid)
         return exe ? { kind: "app", pid: ppid, name: nameOf(exe) } : { kind: "unknown" }
       })

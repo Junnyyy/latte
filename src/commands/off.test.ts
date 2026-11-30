@@ -5,7 +5,6 @@ import { ProcessService } from "../services/Process.ts"
 import { ProcessError } from "../errors/index.ts"
 import { offHandler } from "./off.ts"
 
-/** Run `latte off` over a caffeinate with this ps line. Returns printed lines and whether latte killed caffeinate. */
 const runOff = async (psLine: string) => {
   let killed = false
   const replies: Record<string, string> = {

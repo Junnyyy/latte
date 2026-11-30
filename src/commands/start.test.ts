@@ -28,11 +28,6 @@ const lstart = (date: Date) => {
 
 const strip = (args: unknown[]) => args.join(" ").replace(/\x1b\[[0-9;]*m/g, "")
 
-/**
- * Run a start command with PROCESS_TABLE as the other processes. `running` is
- * the argv of a caffeinate already running, if any, and `ppid` its parent. Returns the spawned argv,
- * whether latte killed caffeinate, printed lines, error lines, and exit code.
- */
 const runStart = async (effect: Effect.Effect<void, never, CaffeinateService>, running?: string, ppid = 1) => {
   let spawned: string[] = []
   let killed = false
