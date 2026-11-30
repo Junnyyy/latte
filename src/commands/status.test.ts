@@ -10,12 +10,18 @@ const lstart = (date: Date) => {
   return `${weekday} ${month} ${day!.replace(/^0/, " ")} ${time} ${year}`
 }
 
-const statusLines = async (psArgs: string) => {
+const EXECUTABLES: Record<string, string> = {
+  "4242": "/Applications/Cursor.app/Contents/MacOS/Cursor\n",
+  "24976": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
+}
+
+/** `psArgs` is the running caffeinate's argv, `ppid` its parent. */
+const statusLines = async (psArgs: string, ppid = 1) => {
   const processLayer = Layer.succeed(ProcessService, {
     exec: (args: string[]) => {
       if (args[0] === "pgrep") return Effect.succeed("42\n")
-      if (args.includes("comm=")) return Effect.succeed("/Applications/Cursor.app/Contents/MacOS/Cursor\n")
-      return Effect.succeed(`42 1 ${lstart(new Date())} ${psArgs}\n`)
+      if (args.includes("comm=")) return Effect.succeed(EXECUTABLES[args.at(-1)!] ?? "")
+      return Effect.succeed(`42 ${ppid} ${lstart(new Date())} ${psArgs}\n`)
     },
     spawnDetached: () => Effect.die("status must not spawn"),
   } as any)
@@ -54,5 +60,18 @@ test("status shows both the watch and the time left", async () => {
   const lines = await statusLines("latte/caffeinate -is -w 4242 -t 7200")
   expect(lines[2]).toBe("   Until: Cursor exits (PID 4242)")
   expect(lines[3]).toStartWith("   Remaining:")
+  expect(lines).toHaveLength(4)
+})
+
+test("status names the app that started a session latte did not", async () => {
+  const lines = await statusLines("caffeinate -i -w 24976", 24976)
+  expect(lines[0]).toBe("☕ Active — custom flags -i (idle)")
+  expect(lines[1]).toBe("   Started by: T3 Code (PID 24976)")
+  expect(lines[2]).toStartWith("   Running for:")
+})
+
+test("status says another app started an orphaned session latte did not", async () => {
+  const lines = await statusLines("caffeinate -dis")
+  expect(lines[1]).toBe("   Started by: another app")
   expect(lines).toHaveLength(4)
 })

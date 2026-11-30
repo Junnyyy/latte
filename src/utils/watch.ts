@@ -1,5 +1,6 @@
 import { Either } from "effect"
 import { WatchTargetError } from "../errors/index.ts"
+import type { Owner } from "../types/index.ts"
 
 export interface ProcessEntry {
   pid: number
@@ -58,6 +59,18 @@ const genericMatcher = (query: string) => {
 /** The human name for an executable path, e.g. "Cursor" for /Applications/Cursor.app/Contents/MacOS/Cursor. */
 export const nameOf = (exe: string): string =>
   KNOWN_APPS.find((app) => app.matches(exe))?.name ?? exe.match(BUNDLE_EXECUTABLE)?.[1] ?? basename(exe)
+
+/** Who started a session, for people: "T3 Code", "another app", or null for latte's own. */
+export const ownerName = (owner: Owner): string | null => {
+  switch (owner.kind) {
+    case "latte":
+      return null
+    case "app":
+      return owner.name
+    case "unknown":
+      return "another app"
+  }
+}
 
 const ancestorsOf = (pid: number, byPid: ReadonlyMap<number, ProcessEntry>): number[] => {
   const ancestors: number[] = []

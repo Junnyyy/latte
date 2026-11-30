@@ -30,17 +30,18 @@ const strip = (args: unknown[]) => args.join(" ").replace(/\x1b\[[0-9;]*m/g, "")
 
 /**
  * Run a start command with PROCESS_TABLE as the other processes. `running` is
- * the argv of a caffeinate already running, if any. Returns the spawned argv,
+ * the argv of a caffeinate already running, if any, and `ppid` its parent. Returns the spawned argv,
  * whether latte killed caffeinate, printed lines, error lines, and exit code.
  */
-const runStart = async (effect: Effect.Effect<void, never, CaffeinateService>, running?: string) => {
+const runStart = async (effect: Effect.Effect<void, never, CaffeinateService>, running?: string, ppid = 1) => {
   let spawned: string[] = []
   let killed = false
   const replies: Record<string, string | undefined> = {
     "ps -axo pid=,ppid=,comm=": PROCESS_TABLE,
     "ps -o comm= -p 60100": "/Applications/Cursor.app/Contents/MacOS/Cursor\n",
+    "ps -o comm= -p 24976": "/Applications/T3 Code.app/Contents/MacOS/T3 Code\n",
     "pgrep -x caffeinate": running && "42\n",
-    "ps -o pid=,ppid=,lstart=,args= -p 42": running && `42 1 ${lstart(new Date(Date.now() - 300_000))} ${running}\n`,
+    "ps -o pid=,ppid=,lstart=,args= -p 42": running && `42 ${ppid} ${lstart(new Date(Date.now() - 300_000))} ${running}\n`,
   }
   const processLayer = Layer.succeed(ProcessService, {
     exec: (args: string[]) => {
@@ -104,6 +105,27 @@ describe("latte on", () => {
   })
 })
 
+describe("a session latte did not start", () => {
+  const awake = { kind: "preset", preset: "awake" } as const
+
+  test("latte on names the app that started it before replacing it", async () => {
+    const { killed, spawned, lines } = await runStart(startHandler({ selection: awake }), "caffeinate -i -w 24976", 24976)
+    expect(lines[0]).toBe("⚠ Caffeinate is already running (5m, until T3 Code exits), started by T3 Code")
+    expect(killed).toBe(true)
+    expect(spawned).toEqual(["caffeinate", "-is"])
+  })
+
+  test("latte on says another app started an orphaned one", async () => {
+    const { lines } = await runStart(startHandler({ selection: awake }), "caffeinate -is")
+    expect(lines[0]).toBe("⚠ Caffeinate is already running (5m, indefinite), started by another app")
+  })
+
+  test("latte on replacing its own session names no owner", async () => {
+    const { lines } = await runStart(startHandler({ selection: awake }), "latte/caffeinate -is")
+    expect(lines[0]).toBe("⚠ Caffeinate is already running (5m, indefinite)")
+  })
+})
+
 describe("latte <duration>", () => {
   test("starts a timed preset session", async () => {
     const { spawned, lines } = await runStart(startHandler({ selection: { kind: "preset", preset: "awake" }, duration: "30m" }))
@@ -154,7 +176,7 @@ describe("--while", () => {
   test("replacing a watched session names what it was waiting for", async () => {
     const { killed, lines } = await runStart(
       startHandler({ selection: awake, duration: "30m" }),
-      "caffeinate -is -w 60100 -t 7200",
+      "latte/caffeinate -is -w 60100 -t 7200",
     )
     expect(lines[0]).toStartWith("⚠ Caffeinate is already running (5m")
     expect(lines[0]).toEndWith(", 2h or until Cursor exits)")
