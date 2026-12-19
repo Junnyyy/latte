@@ -256,7 +256,9 @@ To test how latte ends on a signal, start it on a PTY without the `bash -c
 wrapper, the signal reaches bash, and the test passes whatever latte does.
 `e2e/signal_darwin_test.go` starts latte directly as its session leader.
 When latte exits, macOS revokes the slave side of its PTY, so read the
-terminal modes after exit through the master.
+terminal modes after exit through the master. On macOS 15 that read can come
+back all zero, which says nothing about latte. A terminal latte left in raw mode
+reads as raw, not zero.
 
 The fixed 100 ms pause in `Start` is most of a restart. A restart is fast enough
 for the dashboard to restart `caffeinate` on a settings key with no progress

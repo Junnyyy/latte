@@ -73,7 +73,13 @@ func TestDashboardRestoresTheTerminalAndEndsOnASignal(t *testing.T) {
 			if took := time.Since(sent); took > 500*time.Millisecond {
 				t.Errorf("latte took %v to end after %v", took, c.sig)
 			}
-			if after := termios(t, master); after != before {
+			switch after := termios(t, master); after {
+			case before:
+			case syscall.Termios{}:
+				// macOS 15 can zero the modes once it revokes the terminal of
+				// the session leader that exited, so there is nothing to compare.
+				t.Logf("terminal modes after %v read as zero", c.sig)
+			default:
 				t.Errorf("terminal modes after %v = %+v, want %+v", c.sig, after, before)
 			}
 		})
