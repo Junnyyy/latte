@@ -104,8 +104,7 @@ cmd_new() {
 
 cmd_build() {
   local run; run="$(run_dir)"
-  PATH="$PATH:/usr/local/go/bin"
-  command -v go >/dev/null || die "go is not on PATH or in /usr/local/go/bin. Install Go before building."
+  command -v go >/dev/null || die "go is not on PATH. Install Go before building."
   (cd "$REPO_ROOT" && ./scripts/build.sh latte) 2>&1 | tee "$run/build.log"
   cp "$REPO_ROOT/latte" "$run/latte"
   shasum -a 256 "$run/latte" | cut -d' ' -f1 > "$run/latte.sha256"
