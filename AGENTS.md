@@ -124,6 +124,11 @@ bug.
 profile. The tests copy `ps` without the setuid bit and ad-hoc sign it. That
 copy still reads the arguments and parent PIDs of our own processes.
 
+macOS 15, which CI runs, kills that copy at launch: `/bin/ps` is arm64e, and
+macOS 15 runs no arm64e binary that Apple didn't sign. `installPS` in
+`e2e/sandbox_darwin_test.go` then copies the x86_64 slice instead, which runs
+under Rosetta. The full parity suite passes with either copy.
+
 Goldens live in `e2e/testdata/golden/`. Only the 0.4.1 binary may rewrite them,
 with `LATTE_E2E_UPDATE=1`. `e2e/README.md` has its SHA-256. The suite allows
 only the differences listed in `e2e/DIFFERENCES.md`. Any other diff

@@ -56,18 +56,39 @@ func fixtureBin(t *testing.T) string {
 	// macOS ships ps setuid and sandbox-exec refuses to launch it that way.
 	// Copy it with ordinary permissions and sign it without system entitlements.
 	// It still reads the real process table for processes owned by our user.
-	ps, err := os.ReadFile("/bin/ps")
-	check(t, err)
-	psPath := filepath.Join(bin, "ps")
-	check(t, os.WriteFile(psPath, ps, 0700))
-	if out, err := exec.Command("/usr/bin/codesign", "--force", "--sign", "-", psPath).CombinedOutput(); err != nil {
-		t.Fatalf("sign sandbox ps: %v: %s", err, out)
-	}
-	if out, err := exec.Command(psPath, "-o", "pid=", "-p", strconv.Itoa(os.Getpid())).CombinedOutput(); err != nil {
-		archs, _ := exec.Command("/usr/bin/lipo", "-archs", psPath).CombinedOutput()
-		t.Fatalf("the re-signed ps copy does not run: %v: %q (architectures: %s)", err, out, strings.TrimSpace(string(archs)))
-	}
+	installPS(t, filepath.Join(bin, "ps"))
 	return bin
+}
+
+// macOS 15 kills an arm64e binary that Apple didn't sign, which the copy of
+// ps becomes once re-signed. There the Intel slice runs under Rosetta instead.
+func installPS(t *testing.T, psPath string) {
+	t.Helper()
+	copies := [][]string{
+		{"/bin/cp", "/bin/ps", psPath},
+		{"/usr/bin/lipo", "/bin/ps", "-thin", "x86_64", "-output", psPath},
+	}
+	var failures []string
+	for _, copy := range copies {
+		err := tryPS(copy, psPath)
+		if err == nil {
+			return
+		}
+		failures = append(failures, fmt.Sprintf("%s: %v", copy[0], err))
+	}
+	t.Fatalf("no copy of ps runs here: %s", strings.Join(failures, "; "))
+}
+
+func tryPS(copy []string, psPath string) error {
+	_ = os.Remove(psPath)
+	steps := [][]string{copy, {"/bin/chmod", "0700", psPath}, {"/usr/bin/codesign", "--force", "--sign", "-", psPath},
+		{psPath, "-o", "pid=", "-p", strconv.Itoa(os.Getpid())}}
+	for _, step := range steps {
+		if out, err := exec.Command(step[0], step[1:]...).CombinedOutput(); err != nil {
+			return fmt.Errorf("%s: %v: %q", filepath.Base(step[0]), err, out)
+		}
+	}
+	return nil
 }
 
 func newSandbox(t *testing.T, bin string, delta []string) *sandbox {
