@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"strconv"
@@ -270,4 +271,23 @@ func deref(s *Session) any {
 		return nil
 	}
 	return *s
+}
+
+// Under a French or Japanese locale, ps prints lstart as "dim. 29 nov. 22:55:57 2026".
+// System runs every command with LC_ALL=C, so the real ps output still parses.
+func TestSystemReadsPSInAnyLocale(t *testing.T) {
+	for _, locale := range []string{"fr_FR.UTF-8", "ja_JP.UTF-8"} {
+		t.Run(locale, func(t *testing.T) {
+			t.Setenv("LC_ALL", locale)
+			t.Setenv("LANG", locale)
+			out, err := System{}.output(t.Context(), "ps", "-o", "pid=,ppid=,lstart=,args=", "-p", strconv.Itoa(os.Getpid()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, ok := parsePsLine(strings.TrimSpace(out))
+			if !ok || s.PID != os.Getpid() || time.Since(s.Started) > time.Hour {
+				t.Fatalf("ps under %s printed %q, parsed as %+v, %v", locale, out, s, ok)
+			}
+		})
+	}
 }
