@@ -281,6 +281,71 @@ func TestRunFinishesARestartBeforeExitingOnASignal(t *testing.T) {
 	}
 }
 
+// firstWrite closes done on the first frame, which Run draws after it starts
+// catching signals.
+type firstWrite struct {
+	once sync.Once
+	done chan struct{}
+}
+
+func (w *firstWrite) Write(p []byte) (int, error) {
+	w.once.Do(func() { close(w.done) })
+	return len(p), nil
+}
+
+func TestRunExitsAtOnceOnASignalWhileWaitingToQuit(t *testing.T) {
+	keys, typing := io.Pipe()
+	defer typing.Close()
+	s := &blockedKill{&recordingSessions{}, make(chan struct{}), make(chan struct{}), make(chan struct{})}
+	defer close(s.allow)
+	exit := make(chan int, 1)
+	initial := &caffeinate.Session{PID: 42, Flags: "-is", Started: time.Now()}
+	go func() {
+		exit <- Run(context.Background(), Options{In: keys, Out: io.Discard, Sessions: s, Initial: initial, Defaults: flags.Awake.Flags})
+	}()
+	typing.Write([]byte("s"))
+	<-s.killing
+	typing.Write([]byte("q"))
+	time.Sleep(50 * time.Millisecond)
+	if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case code := <-exit:
+		if code != 143 {
+			t.Errorf("exit code %d, want 143", code)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run ignored SIGTERM while it waited for a stuck stop")
+	}
+}
+
+func TestRunRestoresTheTerminalOnOtherSignals(t *testing.T) {
+	for _, sig := range []syscall.Signal{syscall.SIGQUIT, syscall.SIGUSR1, syscall.SIGUSR2, syscall.SIGALRM} {
+		t.Run(sig.String(), func(t *testing.T) {
+			keys, typing := io.Pipe()
+			defer typing.Close()
+			drawn := &firstWrite{done: make(chan struct{})}
+			exit := make(chan int, 1)
+			go func() {
+				exit <- Run(context.Background(), Options{In: keys, Out: drawn, Sessions: &recordingSessions{}, Defaults: flags.Awake.Flags})
+			}()
+			<-drawn.done
+			if err := syscall.Kill(os.Getpid(), sig); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case code := <-exit:
+				if code != 128+int(sig) {
+					t.Errorf("exit code %d, want %d", code, 128+int(sig))
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("Run kept running after %s", sig)
+			}
+		})
+	}
+}
+
 func TestRunQuitsWhenInputEnds(t *testing.T) {
 	var out bytes.Buffer
 	code := Run(context.Background(), Options{In: strings.NewReader(""), Out: &out, Sessions: &recordingSessions{}, Defaults: flags.Awake.Flags})

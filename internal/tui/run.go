@@ -55,7 +55,8 @@ func Run(ctx context.Context, o Options) int {
 	}
 
 	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGWINCH)
+	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGWINCH,
+		syscall.SIGQUIT, syscall.SIGUSR1, syscall.SIGUSR2, syscall.SIGALRM)
 	defer signal.Stop(signals)
 
 	events := make(chan any)
@@ -122,9 +123,24 @@ func Run(ctx context.Context, o Options) int {
 		}
 	}
 	// A start or stop in flight finishes first, so latte never exits with a
-	// session stopped and not yet restarted.
+	// session stopped and not yet restarted. A signal during that wait exits
+	// at once, so a stuck ps or pkill can't hold latte open.
 	close(done)
-	mutating.Wait()
+	finished := make(chan struct{})
+	go func() {
+		mutating.Wait()
+		close(finished)
+	}()
+	for waiting := true; waiting; {
+		select {
+		case <-finished:
+			waiting = false
+		case sig := <-signals:
+			if sig != syscall.SIGWINCH {
+				code, waiting = 128+int(sig.(syscall.Signal)), false
+			}
+		}
+	}
 	cleanup()
 	return code
 }
