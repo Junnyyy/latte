@@ -36,7 +36,7 @@ The command confirms that the Release workflow in this repository built the file
 You can also rebuild a release and compare hashes. Releases after v0.4.1 build reproducibly. Run `go version latte-darwin-arm64` to see the Go version a release used, then build the release tag with that version under the same file name:
 
 ```sh
-git checkout v0.5.0
+git checkout <release tag>
 scripts/build.sh latte-darwin-arm64 arm64
 shasum -a 256 latte-darwin-arm64
 ```
