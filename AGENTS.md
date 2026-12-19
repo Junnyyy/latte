@@ -304,3 +304,22 @@ inherit it. `bun run dev` ignores the shebang. Unless the caller sets
 `ps` RSS understates this growth because macOS compresses idle pages. The
 5.2 GB dashboard showed 316 MB of RSS. Read the physical footprint with
 `footprint <pid>` instead.
+
+## Go rebuild
+
+The Go code lives in `main.go` and `internal/`. Run its checks with
+`/usr/local/go/bin/go`: `go vet ./...`, `gofmt -l .`, and
+`go test -race ./...`. The module requires nothing, tests included.
+
+The installed 0.4.1 binary runs `pgrep`, `pkill`, and `caffeinate` by bare
+name, so fake ones first on `PATH` let you drive it, TUI keys included,
+without touching a real session. `latte --wizard` waits for input forever;
+give probes a timeout. The 0.4.1 binary predates the start PID check: when
+the spawned `caffeinate` exits at once, it still prints `On`.
+
+Ink writes adjacent `<Text>` spans that share a style as one SGR run. Between
+spans it turns off, innermost first, each style the next span lacks, then
+turns on what it adds. `render` in `internal/tui/view.go` does the same.
+With `TERM=xterm-256color`, a PTY drive of 0.4.1 and of the Go build through
+`t`, `w`, `f`, Esc, and `q` produced byte-identical output. Without `TERM`,
+as in an agent shell, Ink prints no color at all.
