@@ -143,6 +143,8 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 9. The dashboard quits cleanly when its input ends. 0.4.1 crashed, because Ink can't set raw mode on a closed stdin.
 10. Quitting the dashboard, by `q`, Ctrl-C, closed input, SIGHUP, or SIGTERM, waits for a start or stop already running, so latte never leaves a session stopped but not restarted. Changes still queued are dropped, as in 0.4.1. A signal still sets the exit code to 128 plus its number.
 
+11. A duration over 2562047h (about 292 years) is invalid, because Go's `time.Duration` holds at most that much. 0.4.1 passed it to caffeinate as `-t 3599999996400` or, past 2^53 seconds, as `-t 3.6e+23`. An invalid duration fails before `--while` is resolved, as every invalid duration did in 0.4.1.
+
 Differences 8 to 10 came from the implementer (Claude Opus) and were accepted by the parent agent on review.
 
 Any other difference the goldens show is a bug.

@@ -83,6 +83,13 @@ release, and the `verify` helper then blocked every mutating drive. Run
 `pgrep -lx caffeinate` before you plan a drive. Read-only checks still work:
 `codesign --verify --strict`, `--version`, and `status`.
 
+`~/.local/bin/latte` may be a real install, first on `PATH`. A bash
+completion test once ran `latte -- on` through it by bare name. With stdin
+not a terminal, 0.4.1 answered its own prompt yes, killed T3 Code's
+`caffeinate`, and left an indefinite session. Call a binary only by its
+absolute path, and run any argv that might start or stop a session inside
+the e2e sandbox. That includes `--` and completion scripts.
+
 `status` shows the owner of a foreign session, so it is a safe way to check
 ownership while another `caffeinate` runs. To check a latte-owned session
 beside a foreign one, start it with `caffeinate.System{}.Start` from a test in
