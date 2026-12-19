@@ -9,12 +9,16 @@ fi
 COMMAND="${1:-}"
 BUMP="${2:-}"
 BINARIES=(latte-darwin-arm64 latte-darwin-x64)
-RELEASE_DIR="${RELEASE_DIR:-.}"
 
 if ! { [[ "$COMMAND" == verify && -z "$BUMP" ]] ||
   { [[ "$COMMAND" =~ ^(build|publish)$ ]] && [[ "$BUMP" =~ ^(patch|minor|major)$ ]]; }; }; then
   echo "Usage: scripts/release.sh <build|publish> <patch|minor|major>" >&2
   echo "       scripts/release.sh verify" >&2
+  exit 1
+fi
+
+if [[ "$COMMAND" != build && -z "${RELEASE_DIR:-}" ]]; then
+  echo "Error: set RELEASE_DIR to the directory that holds the downloaded binaries, outside the checkout." >&2
   exit 1
 fi
 
