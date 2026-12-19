@@ -92,8 +92,8 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 164 recorded scenarios of latte 0.4.1, the last Bun release,
-against a built binary: 139 CLI, 10 TTY, and 15 dashboard. Run it on macOS:
+`e2e/` replays 208 recorded scenarios of latte 0.4.1, the last Bun release,
+against a built binary: 183 CLI, 10 TTY, and 15 dashboard. Run it on macOS:
 
 ```sh
 LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e
@@ -117,22 +117,37 @@ Dashboard goldens compare screen text, so they can't see color. The two
 `dashboard-styles-*` TTY cases record which SGR codes the dashboard writes.
 Add a field like their `styles` when a behavior lives in escape codes.
 
-0.4.1 parsed `latte on` with @effect/cli, and latte keeps that grammar:
+The command grammar comes from @effect/cli 0.75.0.
 
-- Subcommand and option names match in any case.
-- `--screen` and `-d` take a following boolean word, or one after `=` on the
-  long name: `true`, `1`, `y`, `yes`, `on`, `false`, `0`, `n`, `no`, `off`.
-  `--screen=TRUE` and `--screen=maybe` fail.
-- Each option may appear once. `--name=value` works only for a long name with
-  a non-empty value.
+- The first exact `on`, `off`, or `status` starts the child section. The
+  parent sees the preceding tokens first. The child also accepts mixed-case
+  names when the parent passes them through as leftover arguments.
+- The parent and child each try built-ins before command options. Completions
+  takes precedence over help, then version. If parent help wins, it uses child
+  help only when the child also selects help.
+- Each option matches once per pass. An unrecognized dash-prefixed argument
+  at the front stops the pass. A leading operand lets each remaining option
+  look ahead in declaration order. The leftover tokens keep their order.
+- Long options accept `--name=value` with a non-empty value. The parser trims
+  the leading token before splitting it. Text options take the next token as
+  their value, including a token that looks like another option.
+- `--screen`, `-d`, `--help`, `-h`, and `--version` take the case-sensitive
+  boolean words `true`, `1`, `y`, `yes`, `on`, `false`, `0`, `n`, `no`,
+  and `off`. Without a recognized value they default to true.
+- The command option pass removes the first `--` and passes the tokens after
+  it through as operands. If a child leaves arguments, the parent retries
+  with those appended to its original arguments. The first remaining
+  argument is reported before the command handler runs.
 
 0.4.1 accepted a mixed-case option such as `--FLAGS dims` but dropped its
 value. The Go build honors it. Four parity cases check each mixed-case option
-against its lowercase twin, so they fail on 0.4.1 on purpose.
+against its lowercase twin, so they fail on 0.4.1 on purpose. Built-ins still
+require the canonical spelling to take effect.
 
-The options after a duration, as in `latte 30m --screen`, use latte's own
-loop. It rejects boolean words and mixed case, and the last repeated `--flags`
-or `--while` wins.
+A first token of ASCII digits followed by `s`, `m`, or `h` in either case
+selects the duration parser. Its option loop has no separator or built-in
+handling. It rejects boolean words and mixed-case options, and the last
+repeated `--flags` or `--while` wins.
 
 `e2e/bench_darwin_test.go` compares wall time of two binaries. See
 `.audit/go-migration/benchmark.md` for the numbers and what limits them.
