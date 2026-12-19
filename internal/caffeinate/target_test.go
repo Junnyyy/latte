@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	claudeSession = "/Users/johnny/Library/Application Support/Claude/claude-code/2.1.309/5af865b9901c/claude.app/Contents/MacOS/claude"
+	claudeSession = "/Users/you/Library/Application Support/Claude/claude-code/2.1.309/5af865b9901c/claude.app/Contents/MacOS/claude"
 	codex         = "/Applications/Codex.app/Contents/Resources/CodexCLI.app/Contents/MacOS/codex"
 
 	latteInSession  = 58800
@@ -21,7 +21,7 @@ var procs = caffeinate.ParseProcesses(`
 58157 51616 /Applications/Claude.app/Contents/Helpers/disclaimer
 58158 58157 ` + claudeSession + `
 58700 58158 /bin/zsh
-58800 58700 /Users/johnny/.local/bin/latte
+58800 58700 /Users/you/.local/bin/latte
 51877 51616 /Applications/Claude.app/Contents/Helpers/disclaimer
 51878 51877 ` + claudeSession + `
 49171     1 /Applications/Ghostty.app/Contents/MacOS/ghostty
@@ -32,7 +32,7 @@ var procs = caffeinate.ParseProcesses(`
 70000     1 /Applications/Zed.app/Contents/MacOS/zed
 70001 70000 /Applications/Zed.app/Contents/MacOS/zed
 71000     1 /bin/zsh
-71001 71000 /Users/johnny/.local/bin/latte
+71001 71000 /Users/you/.local/bin/latte
 `)
 
 func TestParseProcesses(t *testing.T) {
@@ -110,7 +110,7 @@ func TestResolveTargetErrors(t *testing.T) {
 func TestNameOf(t *testing.T) {
 	tests := map[string]string{
 		"/Applications/Visual Studio Code.app/Contents/MacOS/Electron": "VS Code",
-		"/Users/johnny/.local/bin/claude":                              "Claude Code",
+		"/Users/you/.local/bin/claude":                              "Claude Code",
 		"/Applications/Zed.app/Contents/MacOS/zed":                     "Zed",
 		"/bin/zsh": "zsh",
 	}
