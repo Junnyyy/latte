@@ -44,8 +44,9 @@ func decode(b []byte) []key {
 			b = b[min(n+1, len(b)):]
 			continue
 		case c == 0x1b && len(b) > 1 && b[1] != 0x1b:
-			keys = append(keys, key{kind: metaKind(b[1])})
-			b = b[2:]
+			k, size := optionKey(b[1:])
+			keys = append(keys, k)
+			b = b[1+size:]
 			continue
 		case c == 0x1b:
 			keys = append(keys, key{kind: keyEscape})
@@ -55,6 +56,9 @@ func decode(b []byte) []key {
 			keys = append(keys, key{kind: keyBackspace})
 		case c == 0x03:
 			keys = append(keys, key{kind: keyCtrlC})
+		case c <= 0x1a && c != '\t' && c != '\n':
+			// Ink passed Ctrl+letter on as the letter, so Ctrl-X stops a session.
+			keys = append(keys, key{kind: keyRune, r: rune(c) + 0x60})
 		case c < 0x20:
 			keys = append(keys, key{kind: keyOther})
 		default:
@@ -85,14 +89,19 @@ func csiKind(seq []byte) keyKind {
 	return keyOther
 }
 
-// metaKind names ESC followed by one key, as Option+key sends it on macOS.
-// Ink treated Option+Delete as Delete and Option+Return as Return.
-func metaKind(b byte) keyKind {
-	switch b {
+// optionKey reads the key after ESC, as Option+key sends it on macOS. Ink
+// treated Option+Delete as Delete and Option+Return as Return, and passed any
+// other printable key on without the ESC, so Option-X acts as x.
+func optionKey(b []byte) (key, int) {
+	switch b[0] {
 	case 0x7f, '\b':
-		return keyBackspace
+		return key{kind: keyBackspace}, 1
 	case '\r':
-		return keyEnter
+		return key{kind: keyEnter}, 1
 	}
-	return keyOther
+	r, size := utf8.DecodeRune(b)
+	if r == utf8.RuneError || r < 0x20 || r == 0x7f {
+		return key{kind: keyOther}, size
+	}
+	return key{kind: keyRune, r: r}, size
 }

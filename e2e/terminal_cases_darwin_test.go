@@ -162,6 +162,13 @@ func testTUI(t *testing.T, bin, shims string) {
 		}},
 		{name: "foreign-orphan", state: orphan, initial: "Started by another app"},
 		{name: "ctrl-c", state: plain, initial: awake, exit: "\x03"},
+		{name: "modifier-letters", initial: inactive, keys: []keyStep{
+			key("\x0f", active, awake), key("\x1bx", inactive),
+			key("t", "Duration:"), key("3", "3 █"), key("\x01", "3a █"), key("\x1bm", "3am █"),
+			{keys: "\x1b", want: []string{quit}, gone: "Duration:"},
+			key("f", "[enter] apply"), key("\x04", "[d] display ●"), key("\x1bm", "[m] disk ●"),
+			{keys: "\x1b", want: []string{quit}, gone: "[enter] apply"},
+		}, exit: "\x11"},
 	}
 
 	for _, c := range cases {
