@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -51,6 +53,33 @@ func testTTY(t *testing.T, bin, shims string) {
 		r.Steps = append(r.Steps, s.observe(recordedStep{Action: "q"}, nil, p.stdout.String(), "", p.screen(), &code))
 		compare(t, "tty/stderr-tty", r, exact, nil)
 	})
+	for _, out := range []struct {
+		name string
+		tty  bool
+	}{{"stdout-tty", true}, {"stdout-pipe", false}} {
+		t.Run("dashboard-styles-"+out.name, func(t *testing.T) {
+			s := newSandbox(t, shims, nil)
+			p := s.terminal(bin, nil, out.tty, true)
+			p.waitText(p.screen, "[q] quit")
+			p.typeKeys("q")
+			code := p.finish()
+			step := s.observe(recordedStep{Action: "q"}, []string{}, "", "", "", &code)
+			step.Styles = sgrCodes(p.tty.String())
+			compare(t, "tty/dashboard-styles-"+out.name, recording{Stdin: "tty (stderr tty)", Steps: []recordedStep{step}}, exact, nil)
+		})
+	}
+}
+
+var sgr = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+
+// sgrCodes lists the distinct text styles in raw terminal output, sorted.
+func sgrCodes(raw string) []string {
+	var codes []string
+	for _, m := range sgr.FindAllStringSubmatch(raw, -1) {
+		codes = append(codes, m[1])
+	}
+	slices.Sort(codes)
+	return slices.Compact(codes)
 }
 
 type keyStep struct {

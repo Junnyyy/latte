@@ -20,11 +20,12 @@ type Env struct {
 	Stdout, Stderr io.Writer
 	// StdinTTY turns on the y/n prompt; without it the prompt says yes.
 	// StderrTTY makes a bare `latte` open the dashboard instead of printing status.
-	StdinTTY, StderrTTY bool
-	LatteFlags          string // $LATTE_FLAGS
-	Version             string
-	PID                 int // latte's own, which --while never picks
-	Sessions            caffeinate.Sessions
+	// StdoutTTY lets the dashboard use color.
+	StdinTTY, StdoutTTY, StderrTTY bool
+	LatteFlags                     string // $LATTE_FLAGS
+	Version                        string
+	PID                            int // latte's own, which --while never picks
+	Sessions                       caffeinate.Sessions
 }
 
 var (

@@ -21,6 +21,7 @@ func main() {
 		Stdout:     os.Stdout,
 		Stderr:     os.Stderr,
 		StdinTTY:   term.IsTerminal(os.Stdin.Fd()),
+		StdoutTTY:  term.IsTerminal(os.Stdout.Fd()),
 		StderrTTY:  term.IsTerminal(os.Stderr.Fd()),
 		LatteFlags: os.Getenv("LATTE_FLAGS"),
 		Version:    strings.TrimSpace(version),

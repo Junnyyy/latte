@@ -95,26 +95,38 @@ func TestRowsOfCountsWrappedLines(t *testing.T) {
 
 func TestColorEnabled(t *testing.T) {
 	tests := []struct {
-		env  map[string]string
-		want bool
+		env       map[string]string
+		stdoutTTY bool
+		want      bool
 	}{
-		{map[string]string{}, false},
-		{map[string]string{"TERM": "xterm-256color"}, true},
-		{map[string]string{"TERM": "xterm"}, true},
-		{map[string]string{"TERM": "dumb"}, false},
-		{map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, true},
-		{map[string]string{"TERM_PROGRAM": "iTerm.app"}, true},
-		{map[string]string{"COLORTERM": "truecolor"}, true},
-		{map[string]string{"TERM": "xterm-256color", "FORCE_COLOR": "0"}, false},
-		{map[string]string{"FORCE_COLOR": "1"}, true},
-		{map[string]string{"TERM": "dumb", "FORCE_COLOR": ""}, true},
-		{map[string]string{"CI": "true"}, false},
-		{map[string]string{"CI": "true", "GITHUB_ACTIONS": "true"}, true},
+		{map[string]string{}, true, false},
+		{map[string]string{"TERM": "xterm-256color"}, true, true},
+		{map[string]string{"TERM": "xterm"}, true, true},
+		{map[string]string{"TERM": "wezterm"}, true, true},
+		{map[string]string{"TERM": "dumb"}, true, false},
+		{map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, true, true},
+		{map[string]string{"TERM_PROGRAM": "iTerm.app"}, true, true},
+		{map[string]string{"COLORTERM": "truecolor"}, true, true},
+		{map[string]string{"TERM": "xterm-256color", "FORCE_COLOR": "0"}, true, false},
+		{map[string]string{"FORCE_COLOR": "1"}, true, true},
+		{map[string]string{"FORCE_COLOR": " 2x"}, true, true},
+		{map[string]string{"FORCE_COLOR": "-1"}, true, false},
+		{map[string]string{"TERM": "dumb", "FORCE_COLOR": ""}, true, true},
+		{map[string]string{"CI": "true"}, true, false},
+		{map[string]string{"CI": "true", "GITHUB_ACTIONS": "true"}, true, true},
+		{map[string]string{"TERM": "xterm", "TEAMCITY_VERSION": "8.1"}, true, false},
+		{map[string]string{"TERM": "xterm", "TEAMCITY_VERSION": "2024.1"}, true, true},
+
+		{map[string]string{"TERM": "xterm-256color"}, false, false},
+		{map[string]string{"TERM": "xterm-256color", "FORCE_COLOR": "1"}, false, true},
+		{map[string]string{"TERM": "xterm-256color", "FORCE_COLOR": "abc"}, false, true},
+		{map[string]string{"FORCE_COLOR": "abc"}, false, false},
+		{map[string]string{"TF_BUILD": "True", "AGENT_NAME": "a"}, false, true},
 	}
 	for _, tt := range tests {
 		lookup := func(k string) (string, bool) { v, ok := tt.env[k]; return v, ok }
-		if got := colorEnabled(lookup); got != tt.want {
-			t.Errorf("colorEnabled(%v) = %v, want %v", tt.env, got, tt.want)
+		if got := colorEnabled(lookup, tt.stdoutTTY); got != tt.want {
+			t.Errorf("colorEnabled(%v, stdoutTTY=%v) = %v, want %v", tt.env, tt.stdoutTTY, got, tt.want)
 		}
 	}
 }

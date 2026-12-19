@@ -27,6 +27,8 @@ type Options struct {
 	Self     int                 // latte's PID, which --while never picks
 	Initial  *caffeinate.Session // the session running at launch, or nil
 	Defaults flags.Set           // the awake preset plus LATTE_FLAGS
+	// StdoutTTY turns color on, as it did for Ink, though frames go to Out.
+	StdoutTTY bool
 }
 
 // Run shows the dashboard until the user quits and returns the exit code.
@@ -34,7 +36,7 @@ type Options struct {
 // the last frame on screen.
 func Run(ctx context.Context, o Options) int {
 	m := newModel(o.Initial, o.Defaults, time.Now)
-	color := colorEnabled(os.LookupEnv)
+	color := colorEnabled(os.LookupEnv, o.StdoutTTY)
 
 	restore := func() {}
 	if f, ok := o.In.(*os.File); ok {
@@ -236,39 +238,63 @@ func wide(r rune) bool {
 var (
 	term256   = regexp.MustCompile(`(?i)-256(color)?$`)
 	termColor = regexp.MustCompile(`(?i)^screen|^xterm|^vt100|^vt220|^rxvt|color|ansi|cygwin|linux`)
+	teamCity  = regexp.MustCompile(`^(9\.(0*[1-9]\d*)\.|\d{2,}\.)`)
+	jsInt     = regexp.MustCompile(`^[ \t\n\v\f\r]*([+-]?\d+)`)
 )
 
-// colorEnabled decides color from the environment the way Ink's chalk
-// (supports-color) does on macOS.
-func colorEnabled(lookup func(string) (string, bool)) bool {
+// colorEnabled decides color the way Ink's chalk 5.6 does on macOS: its
+// vendored supports-color, asked about stdout.
+func colorEnabled(lookup func(string) (string, bool), stdoutTTY bool) bool {
 	has := func(k string) bool { _, ok := lookup(k); return ok }
 	get := func(k string) string { v, _ := lookup(k); return v }
 
-	forced := false
+	// FORCE_COLOR is a level read with JavaScript's parseInt. A value with no
+	// leading integer is NaN: it still counts as set, at level 0.
+	forced, level := false, 0
 	if v, ok := lookup("FORCE_COLOR"); ok {
-		n, err := strconv.Atoi(v)
+		forced = true
 		switch {
-		case v == "false" || err == nil && n == 0:
+		case v == "true" || v == "":
+			level = 1
+		case v == "false":
 			return false
-		case v == "" || v == "true" || err == nil && n > 0:
-			forced = true
+		default:
+			if m := jsInt.FindStringSubmatch(v); m != nil {
+				n, err := strconv.Atoi(m[1])
+				if err != nil || n > 3 {
+					n = 3
+				}
+				if n == 0 {
+					return false
+				}
+				level = n
+			}
 		}
+	}
+	if has("TF_BUILD") && has("AGENT_NAME") {
+		return true
+	}
+	if !stdoutTTY && !forced {
+		return false
 	}
 	t := get("TERM")
 	switch {
 	case t == "dumb":
-		return forced
 	case has("CI"):
 		for _, k := range []string{"GITHUB_ACTIONS", "GITEA_ACTIONS", "CIRCLECI", "TRAVIS", "APPVEYOR", "GITLAB_CI", "BUILDKITE", "DRONE"} {
 			if has(k) {
 				return true
 			}
 		}
-		return forced || get("CI_NAME") == "codeship"
-	case get("COLORTERM") == "truecolor", t == "xterm-kitty",
+		if get("CI_NAME") == "codeship" {
+			return true
+		}
+	case has("TEAMCITY_VERSION"):
+		return teamCity.MatchString(get("TEAMCITY_VERSION"))
+	case get("COLORTERM") == "truecolor", t == "xterm-kitty", t == "xterm-ghostty", t == "wezterm",
 		get("TERM_PROGRAM") == "iTerm.app", get("TERM_PROGRAM") == "Apple_Terminal",
 		term256.MatchString(t), termColor.MatchString(t), has("COLORTERM"):
 		return true
 	}
-	return forced
+	return level > 0
 }

@@ -1,0 +1,12 @@
+{
+  "env": [],
+  "stdin": "tty (stderr tty)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "q",
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

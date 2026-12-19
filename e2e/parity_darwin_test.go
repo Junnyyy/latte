@@ -56,6 +56,7 @@ type recordedStep struct {
 	Stdout     []string  `json:"stdout,omitempty"`
 	Stderr     []string  `json:"stderr,omitempty"`
 	Screen     []string  `json:"screen,omitempty"`
+	Styles     []string  `json:"styles,omitempty"`
 	Exit       *int      `json:"exit,omitempty"`
 	Caffeinate []string  `json:"caffeinate"`
 }

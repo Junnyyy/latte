@@ -159,12 +159,13 @@ func (c command) resolveFlags(sel selection) flags.Set {
 func (c command) dashboard(ctx context.Context) int {
 	extra, _ := flags.FromEnv(c.env.LatteFlags)
 	return tui.Run(ctx, tui.Options{
-		In:       c.env.Stdin,
-		Out:      c.env.Stderr,
-		Sessions: c.env.Sessions,
-		Self:     c.env.PID,
-		Initial:  c.env.Sessions.Detect(ctx),
-		Defaults: flags.Awake.Flags | extra,
+		In:        c.env.Stdin,
+		Out:       c.env.Stderr,
+		Sessions:  c.env.Sessions,
+		Self:      c.env.PID,
+		Initial:   c.env.Sessions.Detect(ctx),
+		Defaults:  flags.Awake.Flags | extra,
+		StdoutTTY: c.env.StdoutTTY,
 	})
 }
 
