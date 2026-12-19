@@ -115,7 +115,11 @@ func Run(ctx context.Context, o Options) int {
 			}
 			r.resize()
 		}
-		r.draw(render(view(m), color))
+		// Ink unmounted on quit before it drew again, so the frame on screen,
+		// error line included, is the one before the quitting key.
+		if !m.quit {
+			r.draw(render(view(m), color))
+		}
 	}
 	// A start or stop in flight finishes first, so latte never exits with a
 	// session stopped and not yet restarted.

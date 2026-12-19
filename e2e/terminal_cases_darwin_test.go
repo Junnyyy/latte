@@ -162,6 +162,9 @@ func testTUI(t *testing.T, bin, shims string) {
 		}},
 		{name: "foreign-orphan", state: orphan, initial: "Started by another app"},
 		{name: "ctrl-c", state: plain, initial: awake, exit: "\x03"},
+		{name: "fail-then-quit", initial: inactive, env: []string{"LATTE_E2E_FAIL_START=1"}, keys: []keyStep{
+			key("o", "Failed to start: caffeinate exited as soon as it started"),
+		}, exit: "q"},
 		{name: "modifier-letters", initial: inactive, keys: []keyStep{
 			key("\x0f", active, awake), key("\x1bx", inactive),
 			key("t", "Duration:"), key("3", "3 █"), key("\x01", "3a █"), key("\x1bm", "3am █"),
