@@ -34,6 +34,16 @@ func TestDecode(t *testing.T) {
 		{"\x1b[Ax", []key{{kind: keyOther}, {kind: keyRune, r: 'x'}}},
 		{"\t", []key{{kind: keyOther}}},
 		{"\n", []key{{kind: keyOther}}},
+		{"\x1b[3~", []key{{kind: keyBackspace}}},
+		{"\x1b[3;5~", []key{{kind: keyBackspace}}},
+		{"\x1b[3$", []key{{kind: keyBackspace}}},
+		{"\x1b[3^", []key{{kind: keyBackspace}}},
+		{"\x1b[2~", []key{{kind: keyOther}}},
+		{"\x1b[33~", []key{{kind: keyOther}}},
+		{"\x1b\x7f", []key{{kind: keyBackspace}}},
+		{"\x1b\b", []key{{kind: keyBackspace}}},
+		{"\x1b\r", []key{{kind: keyEnter}}},
+		{"\x1b[3~m", []key{{kind: keyBackspace}, {kind: keyRune, r: 'm'}}},
 	}
 	for _, tt := range tests {
 		if got := decode([]byte(tt.in)); !slices.Equal(got, tt.want) {

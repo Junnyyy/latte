@@ -132,6 +132,13 @@ func (p *terminal) waitText(current func() string, all ...string) {
 
 func (p *terminal) typeKeys(keys string) {
 	p.t.Helper()
+	if len(keys) > 1 && keys[0] == 0x1b {
+		// A terminal writes an escape sequence, such as an arrow key, at once.
+		_, err := io.WriteString(p.master, keys)
+		check(p.t, err)
+		time.Sleep(45 * time.Millisecond)
+		return
+	}
 	for _, key := range keys {
 		_, err := io.WriteString(p.master, string(key))
 		check(p.t, err)
