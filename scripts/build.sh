@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUTFILE="${1:?Usage: scripts/build.sh <outfile> [bun-target]}"
-TARGET="${2:-}"
+OUTFILE="${1:?Usage: scripts/build.sh <outfile> [arm64|x64]}"
+ARCH="${2:-$(uname -m)}"
+case "$ARCH" in
+  arm64) GOARCH=arm64 ;;
+  x64 | x86_64) GOARCH=amd64 ;;
+  *) echo "Error: unknown architecture '$ARCH'. Use arm64 or x64." >&2; exit 1 ;;
+esac
 
 BUILD_DIR="$(mktemp -d "$(dirname "$OUTFILE")/.latte-build.XXXXXX")"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 CANDIDATE="$BUILD_DIR/$(basename "$OUTFILE")"
 
-bun build ./src/index.ts --compile ${TARGET:+--target="$TARGET"} \
-  --define 'process.env.NODE_ENV="production"' --outfile "$CANDIDATE"
+CGO_ENABLED=0 GOOS=darwin GOARCH="$GOARCH" \
+  go build -trimpath -ldflags='-s -w' -o "$CANDIDATE" .
 
-if grep -aqF 'react-reconciler.development' "$CANDIDATE" || ! grep -aqF 'react-reconciler.production' "$CANDIDATE"; then
-  echo "Error: $OUTFILE does not bundle React's production build." >&2
+# latte ships with no third-party modules. Build info lists each linked module as a dep line.
+if go version -m "$CANDIDATE" | grep -q $'^\tdep\t'; then
+  echo "Error: $OUTFILE links third-party modules:" >&2
+  go version -m "$CANDIDATE" | grep $'^\tdep\t' >&2
   exit 1
 fi
 

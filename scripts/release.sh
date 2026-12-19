@@ -23,10 +23,14 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 # Both jobs derive the version from their own checkout, so publish never
-# trusts a package.json produced by the build job.
+# trusts a VERSION file produced by the build job.
 bump_version() {
   local old major minor patch
-  old=$(grep '"version"' package.json | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/')
+  old=$(<VERSION)
+  if ! [[ "$old" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: VERSION holds '$old', not a version like 1.2.3." >&2
+    exit 1
+  fi
   IFS='.' read -r major minor patch <<< "$old"
   case "$BUMP" in
     major) major=$((major + 1)); minor=0; patch=0 ;;
@@ -37,12 +41,7 @@ bump_version() {
   TAG="v${NEW_VERSION}"
 
   echo "Bumping version: ${old} -> ${NEW_VERSION}"
-  sed "s/\"version\": \"${old}\"/\"version\": \"${NEW_VERSION}\"/" package.json > package.json.tmp
-  mv package.json.tmp package.json
-  if ! grep -q "\"version\": \"${NEW_VERSION}\"" package.json; then
-    echo "Error: could not write version ${NEW_VERSION} to package.json." >&2
-    exit 1
-  fi
+  printf '%s\n' "$NEW_VERSION" > VERSION
 }
 
 build() {
@@ -63,7 +62,7 @@ build() {
 
   for BINARY in "${BINARIES[@]}"; do
     echo "Building $BINARY..."
-    ./scripts/build.sh "$BINARY" "bun-${BINARY#latte-}"
+    ./scripts/build.sh "$BINARY" "${BINARY#latte-darwin-}"
     if ! BUILT_VERSION=$("./$BINARY" --version); then
       echo "Error: $BINARY failed to start. Release aborted." >&2
       exit 1
@@ -100,7 +99,7 @@ verify() {
   fi
 }
 
-# Runs no bun and no latte binary: this step holds the write token.
+# Runs no Go toolchain and no latte binary: this step holds the write token.
 publish() {
   verify
 
@@ -111,7 +110,7 @@ publish() {
 
   bump_version
 
-  git add package.json
+  git add VERSION
   git commit -m "chore: bump version to ${NEW_VERSION}"
   git tag "$TAG"
   git push
