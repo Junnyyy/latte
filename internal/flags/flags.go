@@ -7,16 +7,14 @@ import (
 	"github.com/Junnyyy/latte/internal/jstext"
 )
 
-// Flag is one caffeinate assertion flag. The bits run in letter order, so
-// iterating a Set from the low bit up yields sorted letters.
 type Flag uint8
 
 const (
-	Display Flag = 1 << iota // -d
-	Idle                     // -i
-	Disk                     // -m
-	System                   // -s
-	User                     // -u
+	Display Flag = 1 << iota
+	Idle
+	Disk
+	System
+	User
 )
 
 // All lists every flag in letter order.
@@ -34,10 +32,8 @@ var letters = [...]struct {
 	{User, 'u', "user active"},
 }
 
-// Letters is the human list of flag letters, "d, i, m, s, u".
 const Letters = "d, i, m, s, u"
 
-// Letter is the flag's caffeinate letter.
 func (f Flag) Letter() rune {
 	for _, l := range letters {
 		if l.flag == f {
@@ -57,7 +53,6 @@ func (f Flag) Description() string {
 	return ""
 }
 
-// FromLetter returns the flag a caffeinate letter names.
 func FromLetter(r rune) (Flag, bool) {
 	for _, l := range letters {
 		if l.letter == r {
@@ -67,16 +62,12 @@ func FromLetter(r rune) (Flag, bool) {
 	return 0, false
 }
 
-// Set is a set of flags.
 type Set uint8
 
-// Has reports whether f is in the set.
 func (s Set) Has(f Flag) bool { return s&Set(f) != 0 }
 
-// Toggle adds f when it is missing and removes it when it is present.
 func (s Set) Toggle(f Flag) Set { return s ^ Set(f) }
 
-// With adds f.
 func (s Set) With(f Flag) Set { return s | Set(f) }
 
 // String is the caffeinate argument for the set, e.g. "-dis", or "" when empty.
@@ -124,7 +115,6 @@ func FromEnv(v string) (set Set, ignored []rune) {
 	return set, ignored
 }
 
-// Preset is a flag set latte offers by name.
 type Preset struct {
 	Flags   Set
 	Summary string

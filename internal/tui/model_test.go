@@ -213,7 +213,6 @@ func TestColors(t *testing.T) {
 	m := newModel(session(owned(caffeinate.Owner{Kind: caffeinate.OwnerApp, PID: 76221, Name: "T3 Code (Beta)"}), withFlags("-i"),
 		watchingT(caffeinate.Target{PID: 76221, Name: "T3 Code (Beta)"}), startedAt(testNow.Add(-(7*time.Minute+5*time.Second)))),
 		flags.Awake.Flags, func() time.Time { return testNow })
-	// The frame Ink 0.4.1 drew for the same session, in testdata/ink-frame-0.4.1.raw.
 	want := " \x1b[1m☕ latte\x1b[22m\n\n" +
 		" \x1b[32m● Active — preventing sleep\x1b[39m\n" +
 		" \x1b[33m  Started by T3 Code (Beta) \x1b[2m(PID 76221)\x1b[22m\x1b[39m\n" +

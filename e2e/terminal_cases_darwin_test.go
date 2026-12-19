@@ -72,7 +72,6 @@ func testTTY(t *testing.T, bin, shims string) {
 
 var sgr = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 
-// sgrCodes lists the distinct text styles in raw terminal output, sorted.
 func sgrCodes(raw string) []string {
 	var codes []string
 	for _, m := range sgr.FindAllStringSubmatch(raw, -1) {

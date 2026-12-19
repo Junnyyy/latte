@@ -9,7 +9,6 @@ fi
 COMMAND="${1:-}"
 BUMP="${2:-}"
 BINARIES=(latte-darwin-arm64 latte-darwin-x64)
-# verify and publish read the build artifact from here, outside the checkout.
 RELEASE_DIR="${RELEASE_DIR:-.}"
 
 if ! { [[ "$COMMAND" == verify && -z "$BUMP" ]] ||

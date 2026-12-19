@@ -20,8 +20,8 @@ var version string
 
 func main() {
 	// With SIGPIPE caught, a write to a closed stdout fails instead of killing
-	// latte, so `latte status | true` exits 0 as 0.4.1 did. Unlike
-	// signal.Ignore, this leaves SIGPIPE alone in the caffeinate latte spawns.
+	// latte. Unlike signal.Ignore, this leaves SIGPIPE alone in the caffeinate
+	// latte spawns.
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 	code := cli.Run(context.Background(), os.Args[1:], cli.Env{
 		Stdin:      os.Stdin,
@@ -35,11 +35,9 @@ func main() {
 		PID:        os.Getpid(),
 		Sessions:   caffeinate.System{},
 	})
-	// The dashboard reports a signal as 128 plus its number once it has
-	// restored the terminal. For SIGHUP, SIGINT, and SIGTERM, latte then dies
-	// by that signal, as 0.4.1 did, so a shell running latte in a loop stops
-	// with it. The Go runtime dies by only these three once latte stops
-	// catching them; the signal arrives on another thread, so main waits.
+	// Once latte stops catching it, the Go runtime dies by SIGHUP, SIGINT, or
+	// SIGTERM, and by no other signal. The signal arrives on another thread,
+	// so main waits.
 	if code > 128 {
 		switch sig := syscall.Signal(code - 128); sig {
 		case syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM:

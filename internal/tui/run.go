@@ -19,10 +19,9 @@ import (
 	"github.com/Junnyyy/latte/internal/term"
 )
 
-// Options configure Run.
 type Options struct {
 	In       io.Reader // keys; put in raw mode when it is a terminal
-	Out      io.Writer // frames
+	Out      io.Writer
 	Sessions caffeinate.Sessions
 	Self     int                 // latte's PID, which --while never picks
 	Initial  *caffeinate.Session // the session running at launch, or nil
@@ -122,9 +121,6 @@ func Run(ctx context.Context, o Options) int {
 			r.draw(render(view(m), color))
 		}
 	}
-	// A start or stop in flight finishes first, so latte never exits with a
-	// session stopped and not yet restarted. A signal during that wait exits
-	// at once, so a stuck ps or pkill can't hold latte open.
 	close(done)
 	finished := make(chan struct{})
 	go func() {
@@ -245,7 +241,6 @@ func displayWidth(s string) int {
 	return w
 }
 
-// wide reports East Asian wide runes, such as ☕ and CJK, which take two columns.
 func wide(r rune) bool {
 	return r == '☕' || r >= 0x1100 && (r <= 0x115f ||
 		r >= 0x2e80 && r <= 0xa4cf || r >= 0xac00 && r <= 0xd7a3 || r >= 0xf900 && r <= 0xfaff ||

@@ -174,16 +174,15 @@ func jsonRecording(t *testing.T, r recording) []byte {
 	return buf.Bytes()
 }
 
-// Each exception maps to a numbered entry in DIFFERENCES.md.
 type allowance uint8
 
 const (
-	exact                 allowance = iota
-	helpText                        // 1
-	removedFrameworkFlags           // 2
-	versionNewline                  // 4
-	frameworkErrorNewline           // 5
-	completionText                  // 6
+	exact allowance = iota
+	helpText
+	removedFrameworkFlags
+	versionNewline
+	frameworkErrorNewline
+	completionText
 )
 
 func allowOneBlankLine(stream []string) []string {

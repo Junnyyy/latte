@@ -21,7 +21,6 @@ const launchdPID = 1
 // ErrNotRunning is Kill's error when no caffeinate runs.
 var ErrNotRunning = errors.New("no caffeinate running")
 
-// Sessions is everything latte asks of the system.
 type Sessions interface {
 	// Detect finds the running session, preferring latte's own. It returns nil when none runs.
 	Detect(ctx context.Context) *Session
@@ -29,7 +28,6 @@ type Sessions interface {
 	Start(ctx context.Context, spec Spec) (*Session, error)
 	// Kill stops every caffeinate the user owns.
 	Kill(ctx context.Context) error
-	// Processes lists every running process.
 	Processes(ctx context.Context) ([]Process, error)
 }
 
@@ -127,8 +125,6 @@ func (s System) find(ctx context.Context, pick func([]psSession) (psSession, boo
 	return &session
 }
 
-// Detect finds the running session. It prefers latte's own over the first PID
-// pgrep lists, because PIDs wrap and a newer foreign session can sort first.
 func (s System) Detect(ctx context.Context) *Session {
 	return s.find(ctx, func(sessions []psSession) (psSession, bool) {
 		for _, ps := range sessions {
@@ -143,8 +139,6 @@ func (s System) Detect(ctx context.Context) *Session {
 	})
 }
 
-// exitWindow is how long Start gives a new caffeinate to exit, as it does at
-// once when -w names a process that is gone.
 const exitWindow = 100 * time.Millisecond
 
 // Start spawns caffeinate as Argv0 and returns the session with the PID it
@@ -172,7 +166,6 @@ func (s System) Start(ctx context.Context, spec Spec) (*Session, error) {
 	return session, nil
 }
 
-// Kill stops every caffeinate the user owns, latte's or not.
 func (s System) Kill(ctx context.Context) error {
 	if _, err := s.output(ctx, "pkill", "-x", "caffeinate"); err != nil {
 		return ErrNotRunning
@@ -180,7 +173,6 @@ func (s System) Kill(ctx context.Context) error {
 	return nil
 }
 
-// Processes lists every running process.
 func (s System) Processes(ctx context.Context) ([]Process, error) {
 	out, err := s.output(ctx, "ps", "-axo", "pid=,ppid=,comm=")
 	if err != nil {

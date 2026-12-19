@@ -81,7 +81,7 @@ func (s *sandbox) terminal(bin string, args []string, outTTY, errTTY bool) *term
 		drained: make(chan struct{}), outTTY: outTTY, errTTY: errTTY}
 
 	// Give latte its own foreground process group, as in a terminal tab.
-	// Ink's caffeinate would get a hangup if latte were the session leader.
+	// 0.4.1's caffeinate would get a hangup if latte were the session leader.
 	cmd := s.command(ctx, bin, args...)
 	if errTTY {
 		wrapped := append([]string{"-c", `set -m; "$@"`, "e2e"}, cmd.Args...)
@@ -99,7 +99,7 @@ func (s *sandbox) terminal(bin string, args []string, outTTY, errTTY bool) *term
 	check(s.t, cmd.Start())
 	go func() {
 		defer close(p.drained)
-		_, _ = io.Copy(&p.tty, master) // Darwin returns EIO after the slave closes.
+		_, _ = io.Copy(&p.tty, master)
 	}()
 	go func() { p.done <- cmd.Wait(); close(p.done) }()
 	s.t.Cleanup(func() {
@@ -133,7 +133,6 @@ func (p *terminal) waitText(current func() string, all ...string) {
 func (p *terminal) typeKeys(keys string) {
 	p.t.Helper()
 	if len(keys) > 1 && keys[0] == 0x1b {
-		// A terminal writes an escape sequence, such as an arrow key, at once.
 		_, err := io.WriteString(p.master, keys)
 		check(p.t, err)
 		time.Sleep(45 * time.Millisecond)
@@ -142,7 +141,7 @@ func (p *terminal) typeKeys(keys string) {
 	for _, key := range keys {
 		_, err := io.WriteString(p.master, string(key))
 		check(p.t, err)
-		// Ink's prompt accepts single characters and drops pasted strings.
+		// Ink hands a pasted string over as one input, which 0.4.1's prompt drops.
 		time.Sleep(45 * time.Millisecond)
 	}
 }

@@ -10,9 +10,6 @@ import (
 	"time"
 )
 
-// 0.4.1 died by the signal it got, so a shell running latte in a script or
-// loop saw a signal death, not an exit status. latte matches it for these
-// three signals; design.md lists the rest as a difference.
 func TestDashboardDiesByTheSignalItGets(t *testing.T) {
 	bin := candidate(t)
 	shims := fixtureBin(t)
@@ -24,8 +21,6 @@ func TestDashboardDiesByTheSignalItGets(t *testing.T) {
 			var tty capture
 			go func() { _, _ = io.Copy(&tty, master) }()
 
-			// latte leads its own session here, with no shell between it and
-			// the signal.
 			cmd := s.command(t.Context(), bin)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 0}

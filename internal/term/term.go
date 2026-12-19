@@ -19,7 +19,6 @@ func getattr(fd uintptr) (syscall.Termios, error) {
 	return t, err
 }
 
-// IsTerminal reports whether fd is a terminal.
 func IsTerminal(fd uintptr) bool {
 	_, err := getattr(fd)
 	return err == nil

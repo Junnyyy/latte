@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// 0.4.1 exited 0 when its stdout reader had gone, as in `latte status | true`.
 func TestClosedStdoutExitsZero(t *testing.T) {
 	bin := candidate(t)
 	shims := fixtureBin(t)

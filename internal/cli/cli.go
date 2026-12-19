@@ -13,7 +13,6 @@ import (
 	"github.com/Junnyyy/latte/internal/flags"
 )
 
-// Env is everything a command reads from or writes to the outside.
 type Env struct {
 	Stdin          io.Reader
 	Stdout, Stderr io.Writer
@@ -21,7 +20,7 @@ type Env struct {
 	// StderrTTY makes a bare `latte` open the dashboard instead of printing status.
 	// StdoutTTY lets the dashboard use color.
 	StdinTTY, StdoutTTY, StderrTTY bool
-	LatteFlags                     string // $LATTE_FLAGS
+	LatteFlags                     string
 	Version                        string
 	PID                            int // latte's own, which --while never picks
 	Sessions                       caffeinate.Sessions

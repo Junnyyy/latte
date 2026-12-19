@@ -10,7 +10,6 @@ import (
 	"github.com/Junnyyy/latte/internal/flags"
 )
 
-// OwnerKind says who started a session.
 type OwnerKind uint8
 
 const (
@@ -38,7 +37,6 @@ func (o Owner) DisplayName() (string, bool) {
 	}
 }
 
-// Session is a running caffeinate process.
 type Session struct {
 	PID      int
 	Flags    string        // as caffeinate got it, e.g. "-is"; "" when it got none
@@ -62,7 +60,6 @@ func (s Session) Remaining(now time.Time) (time.Duration, bool) {
 	return max(0, s.Timeout-s.Elapsed(now)), true
 }
 
-// Spec is the session Start spawns.
 type Spec struct {
 	Flags   flags.Set
 	Timeout time.Duration // 0 = no -t
@@ -92,7 +89,6 @@ type psSession struct {
 }
 
 var (
-	// e.g. "  42     1 Mon Apr  6 10:00:00 2026 latte/caffeinate -is -t 1800"
 	psLine      = regexp.MustCompile(`^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d+)\s+(\S+)(.*)$`)
 	psFlags     = regexp.MustCompile(`^\s+(-[dimsu]+)`)
 	psTimeout   = regexp.MustCompile(`-t\s+(\d+)`)

@@ -32,8 +32,6 @@ type parsedCommand struct {
 }
 
 func parseCommand(args []string) (parsedCommand, error) {
-	// Only exact child names split the parent pass. The child itself matches
-	// its name case-insensitively once it receives the parent's leftovers.
 	split := len(args)
 	for i, arg := range args {
 		if slices.Contains(subcommands, arg) {
@@ -70,8 +68,6 @@ func parseCommand(args []string) (parsedCommand, error) {
 	}
 	leftover := slices.Concat(options, forced)
 	if len(leftover) > 0 {
-		// The parent gets another pass at the child's unclaimed arguments.
-		// A built-in found during that pass leaves the child directive intact.
 		retry := slices.Concat(parent, leftover)
 		if parseBuiltins(retry).kind == noBuiltin {
 			leftover = withoutSeparator(retry)
@@ -166,7 +162,6 @@ func splitInline(arg string) (name, value string, inline bool) {
 }
 
 func (spec optionSpec) matches(name string) bool {
-	// Compare ASCII names without admitting Unicode case-fold equivalents.
 	return len(name) == len(spec.name) && strings.EqualFold(name, spec.name) ||
 		spec.alias != "" && len(name) == len(spec.alias) && strings.EqualFold(name, spec.alias)
 }
@@ -177,8 +172,6 @@ func matchOptions(args []string, specs []optionSpec, keepMixedCase bool) (option
 	for len(args) > 0 {
 		leading := jstext.TrimSpace(args[0])
 		if len(leading) > 2 && leading[0] == '-' && !strings.Contains(leading[1:], "-") {
-			// There is only one short alias per option set, so a cluster
-			// cannot match distinct options.
 			break
 		}
 		input := args

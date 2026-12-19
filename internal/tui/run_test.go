@@ -79,8 +79,6 @@ func TestRendererRedrawsInPlaceLikeInk(t *testing.T) {
 		t.Errorf("an unchanged frame was written again: %q", out.String())
 	}
 
-	// Ink erased a five-line frame with five "erase line, up one" pairs, then
-	// erased the top line and returned to column one.
 	r.draw("next")
 	want := "\x1b[?2026h" + strings.Repeat("\x1b[2K\x1b[1A", 5) + "\x1b[2K\x1b[G" + "next\n\x1b[?2026l"
 	if out.String() != want {
@@ -228,8 +226,6 @@ func TestRunDrawsOnOutAndFinishesAStartBeforeQuitting(t *testing.T) {
 	}
 }
 
-// blockedKill holds Kill until the test allows it, so a signal arrives while
-// the session is between stopped and restarted.
 type blockedKill struct {
 	*recordingSessions
 	killing, allow, started chan struct{}
@@ -281,8 +277,6 @@ func TestRunFinishesARestartBeforeExitingOnASignal(t *testing.T) {
 	}
 }
 
-// firstWrite closes done on the first frame, which Run draws after it starts
-// catching signals.
 type firstWrite struct {
 	once sync.Once
 	done chan struct{}

@@ -239,7 +239,6 @@ func runFixture(scope, name string, args []string) error {
 	}
 }
 
-// fixtureLifetime bounds every fixture process, so a crashed test leaks none for long.
 const fixtureLifetime = 2 * time.Minute
 
 func fakeCaffeinate(scope string, args []string) error {
