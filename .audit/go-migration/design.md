@@ -140,3 +140,25 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 6. Shell completion scripts are latte's own. They complete the same commands and options.
 
 Any other difference the goldens show is a bug.
+
+## Shapes considered
+
+| | A: stdlib, domain packages (chosen) | B: cobra + Bubble Tea |
+|---|---|---|
+| Modules in the binary | 1 (latte) | about 20, from several maintainers (cobra, pflag, bubbletea, lipgloss, x/term, x/sys, ansi, …) |
+| CLI grammar | hand parser shaped to @effect/cli's observable grammar | cobra's grammar, overridden case by case to match |
+| Help and completions | written by hand, about 80 lines | free, but in cobra's format, which differs from 0.4.1 anyway |
+| TUI state | one goroutine owns the model; I/O results come back as events | Bubble Tea's Elm loop, which is the same idea behind a dependency |
+| Rendering | inline redraw like Ink's, about 60 lines | Bubble Tea's renderer, whose inline mode differs from Ink's |
+
+A wins on the user's first constraint, supply-chain risk, and loses only
+hand-written help, completions, and a small renderer. B's main gift, the
+event loop, is a pattern, not code we need to import.
+
+Within A, the TUI state could instead live in a mutex-guarded store that I/O
+goroutines write to, as the TS store does with promises. Rejected: two writers
+need the `version` counter and the queue to stay consistent under a lock. One
+owning goroutine makes both plain fields.
+
+Picked by the parent agent (Claude Opus 5.5), 2026-12-18. Not contested.
+An independent reviewer checks the shipped code against this sketch.
