@@ -99,8 +99,8 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 213 scenarios recorded from the last Bun build of latte
-against a built binary: 183 CLI, 10 TTY, and 20 dashboard. Count them with
+`e2e/` replays 214 scenarios recorded from the last Bun build of latte
+against a built binary: 183 CLI, 10 TTY, and 21 dashboard. Count them with
 `find e2e/testdata/golden -name '*.json' | wc -l`. That Bun build is `main` at
 728bcff. It reports version 0.4.1 but has 17 commits after the v0.4.1 tag, so
 the tests and docs call it 0.4.1. Run it on macOS:
