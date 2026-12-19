@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
+
+	"github.com/Junnyyy/latte/internal/jstext"
 )
 
 var subcommands = []string{"on", "off", "status"}
@@ -155,10 +156,6 @@ var boolWords = map[string]bool{
 	"false": false, "0": false, "n": false, "no": false, "off": false,
 }
 
-func optionWhitespace(r rune) bool {
-	return r == '\ufeff' || r != '\u0085' && unicode.IsSpace(r)
-}
-
 func splitInline(arg string) (name, value string, inline bool) {
 	name, value, inline = strings.Cut(arg, "=")
 	if inline && len(name) > 2 && strings.HasPrefix(name, "--") && value != "" &&
@@ -178,7 +175,7 @@ func matchOptions(args []string, specs []optionSpec, keepMixedCase bool) (option
 	var values optionValues
 	var used [optionCount]bool
 	for len(args) > 0 {
-		leading := strings.TrimFunc(args[0], optionWhitespace)
+		leading := jstext.TrimSpace(args[0])
 		if len(leading) > 2 && leading[0] == '-' && !strings.Contains(leading[1:], "-") {
 			// There is only one short alias per option set, so a cluster
 			// cannot match distinct options.
