@@ -16,10 +16,11 @@ CANDIDATE="$BUILD_DIR/$(basename "$OUTFILE")"
 CGO_ENABLED=0 GOOS=darwin GOARCH="$GOARCH" \
   go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$CANDIDATE" .
 
-# Build info lists each linked module as a dep line.
-if go version -m "$CANDIDATE" | grep -q $'^\tdep\t'; then
-  echo "Error: $OUTFILE links third-party modules:" >&2
-  go version -m "$CANDIDATE" | grep $'^\tdep\t' >&2
+# Build info lists each linked module as a dep line. Read it first, so a
+# failure to read it stops the build instead of passing the check.
+BUILD_INFO="$(go version -m "$CANDIDATE")"
+if grep $'^\tdep\t' <<<"$BUILD_INFO" >&2; then
+  echo "Error: $OUTFILE links the third-party modules above." >&2
   exit 1
 fi
 
