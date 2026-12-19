@@ -16,7 +16,7 @@ CANDIDATE="$BUILD_DIR/$(basename "$OUTFILE")"
 CGO_ENABLED=0 GOOS=darwin GOARCH="$GOARCH" \
   go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$CANDIDATE" .
 
-# latte ships with no third-party modules. Build info lists each linked module as a dep line.
+# Build info lists each linked module as a dep line.
 if go version -m "$CANDIDATE" | grep -q $'^\tdep\t'; then
   echo "Error: $OUTFILE links third-party modules:" >&2
   go version -m "$CANDIDATE" | grep $'^\tdep\t' >&2

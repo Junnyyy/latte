@@ -21,14 +21,12 @@ type fakeCaffeinate struct {
 	args      string
 }
 
-// machine fakes the commands System runs. Its caffeinates answer pgrep and ps,
-// comm answers `ps -o comm=`, and a spawn adds PID 12345 unless exitsAtOnce.
 type machine struct {
 	live        []fakeCaffeinate
 	comm        map[int]string
 	exitsAtOnce bool
 	killed      bool
-	spawned     []string // argv0 first
+	spawned     []string
 	commands    []string
 }
 
@@ -273,8 +271,6 @@ func deref(s *Session) any {
 	return *s
 }
 
-// Under a French or Japanese locale, ps prints lstart as "dim. 29 nov. 22:55:57 2026".
-// System runs every command with LC_ALL=C, so the real ps output still parses.
 func TestSystemReadsPSInAnyLocale(t *testing.T) {
 	for _, locale := range []string{"fr_FR.UTF-8", "ja_JP.UTF-8"} {
 		t.Run(locale, func(t *testing.T) {

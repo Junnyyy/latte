@@ -10,12 +10,12 @@ const (
 	keyEscape
 	keyBackspace
 	keyCtrlC
-	keyOther // arrows, function keys, other control keys: they only dismiss an error
+	keyOther
 )
 
 type key struct {
 	kind keyKind
-	r    rune // keyRune
+	r    rune
 }
 
 func (k key) text() string {
@@ -25,9 +25,6 @@ func (k key) text() string {
 	return string(k.r)
 }
 
-// decode splits one read from a raw-mode terminal into keys, one per
-// keypress. An escape sequence such as an arrow key is one keyOther; a lone
-// ESC is keyEscape.
 func decode(b []byte) []key {
 	var keys []key
 	for len(b) > 0 {

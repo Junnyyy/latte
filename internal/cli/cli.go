@@ -38,7 +38,6 @@ var (
 func Run(ctx context.Context, args []string, env Env) int {
 	c := command{env}
 
-	// A leading duration such as 30m starts a timed session with its own option loop.
 	if len(args) > 0 && durationArg.MatchString(args[0]) {
 		sel, watch, err := parseStartArgs(args[1:])
 		if err != nil {
@@ -94,7 +93,6 @@ func unknownArgument(arg string) error {
 	return fmt.Errorf("Received unknown argument: '%s'", arg)
 }
 
-// boolWords are the values a boolean option takes after `=` or as the next argument.
 var boolWords = map[string]bool{
 	"true": true, "1": true, "y": true, "yes": true, "on": true,
 	"false": false, "0": false, "n": false, "no": false, "off": false,
@@ -104,8 +102,7 @@ var boolWords = map[string]bool{
 // case, each option at most once, `--name=value` only for a long name and a
 // non-empty value, a text option takes the next argument whatever it is,
 // --screen takes a following boolean word, and the first argument it can't
-// place is the error. 0.4.1 dropped the value of a mixed-case name; latte
-// now honors it.
+// place is the error.
 func parseOnArgs(args []string) (screen bool, flagsArg, watch *string, err error) {
 	screenSet := false
 	for i := 0; i < len(args); i++ {
@@ -155,8 +152,6 @@ func parseOnArgs(args []string) (screen bool, flagsArg, watch *string, err error
 	return screen, flagsArg, watch, nil
 }
 
-// parseStartArgs reads the arguments after a duration, as in
-// `latte 30m --screen --while cursor`.
 func parseStartArgs(args []string) (selection, *string, error) {
 	var (
 		screen          bool
@@ -193,15 +188,12 @@ func parseStartArgs(args []string) (selection, *string, error) {
 	return sel, watch, err
 }
 
-// selection is the flag set a start asked for: a preset, or exact letters.
 type selection struct {
 	preset flags.Preset
 	custom bool
 	exact  flags.Set
 }
 
-// toSelection turns --screen and --flags into a selection. --flags takes
-// caffeinate letters, with or without a leading dash.
 func toSelection(screen bool, flagsArg *string) (selection, error) {
 	if flagsArg == nil {
 		if screen {

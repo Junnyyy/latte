@@ -8,7 +8,6 @@ import (
 	"unsafe"
 )
 
-// openPTY returns the terminal side of a new pseudo-terminal.
 func openPTY(t *testing.T) *os.File {
 	t.Helper()
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)

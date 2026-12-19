@@ -37,7 +37,6 @@ type Sessions interface {
 // with LC_ALL=C so ps prints dates in the shape latte parses.
 // The zero value is ready to use.
 type System struct {
-	// run and spawn replace the real commands in tests.
 	run   func(ctx context.Context, name string, args ...string) (string, error)
 	spawn func(argv0 string, args []string) (int, error)
 }
@@ -54,8 +53,6 @@ func (s System) output(ctx context.Context, name string, args ...string) (string
 	return string(out), err
 }
 
-// spawnDetached starts caffeinate in its own session, so a terminal hangup
-// can't kill it, and reaps it when it exits.
 func (s System) spawnDetached(argv0 string, args []string) (int, error) {
 	if s.spawn != nil {
 		return s.spawn(argv0, args)
@@ -90,7 +87,6 @@ func (s System) ownerOf(ctx context.Context, ppid int) Owner {
 
 var pidLine = regexp.MustCompile(`^\d+$`)
 
-// find lists the running caffeinates and completes the one pick chooses.
 func (s System) find(ctx context.Context, pick func([]psSession) (psSession, bool)) *Session {
 	out, _ := s.output(ctx, "pgrep", "-x", "caffeinate")
 	var pids []string
@@ -145,6 +141,10 @@ func (s System) Detect(ctx context.Context) *Session {
 	})
 }
 
+// exitWindow is how long Start gives a new caffeinate to exit, as it does at
+// once when -w names a process that is gone.
+const exitWindow = 100 * time.Millisecond
+
 // Start spawns caffeinate as Argv0 and returns the session with the PID it
 // spawned. It fails when that PID is gone, as when -w names a process that has
 // already exited. It never returns another session in its place.
@@ -154,8 +154,7 @@ func (s System) Start(ctx context.Context, spec Spec) (*Session, error) {
 		return nil, errors.New("Failed to spawn caffeinate")
 	}
 
-	// Let the process start before ps looks for it.
-	time.Sleep(100 * time.Millisecond)
+	time.Sleep(exitWindow)
 
 	session := s.find(ctx, func(sessions []psSession) (psSession, bool) {
 		for _, ps := range sessions {

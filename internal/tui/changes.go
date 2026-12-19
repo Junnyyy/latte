@@ -10,18 +10,17 @@ import (
 type changeKind uint8
 
 const (
-	changeOn    changeKind = iota // stay awake until stopped
-	changeTimed                   // stay awake for timeout
-	changeWhile                   // stay awake until target exits
-	changeOff                     // stop the session
-	changeApply                   // restart latte's session with the current flags
+	changeOn changeKind = iota
+	changeTimed
+	changeWhile
+	changeOff
+	changeApply
 )
 
-// change is something the user asked the session to become.
 type change struct {
 	kind    changeKind
-	timeout time.Duration     // changeTimed
-	target  caffeinate.Target // changeWhile
+	timeout time.Duration
+	target  caffeinate.Target
 }
 
 type planKind uint8
@@ -32,13 +31,11 @@ const (
 	planStop
 )
 
-// plan is what a change does to the session as it is when the change runs.
 type plan struct {
 	kind planKind
-	spec caffeinate.Spec // planStart
+	spec caffeinate.Spec
 }
 
-// planChange decides what c does to session, given the dashboard's flags, at now.
 func planChange(c change, session *caffeinate.Session, set flags.Set, now time.Time) plan {
 	var ours *caffeinate.Session
 	if session != nil && session.Owner.Kind == caffeinate.OwnerLatte {
@@ -64,7 +61,7 @@ func planChange(c change, session *caffeinate.Session, set flags.Set, now time.T
 			return plan{kind: planStop}
 		}
 		return plan{}
-	default: // changeApply
+	default:
 		if ours == nil || runsWith(ours, set) {
 			return plan{}
 		}

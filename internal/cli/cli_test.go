@@ -14,7 +14,6 @@ import (
 	"github.com/Junnyyy/latte/internal/cli"
 )
 
-// fakeSessions is a machine with at most one caffeinate.
 type fakeSessions struct {
 	running  *caffeinate.Session
 	procs    []caffeinate.Process

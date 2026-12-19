@@ -15,7 +15,6 @@ const (
 	latteInTerminal = 71001
 )
 
-// Rows from `ps -axo pid=,ppid=,comm=` on a Mac running these apps.
 var procs = caffeinate.ParseProcesses(`
     1     0 /sbin/launchd
 51616     1 /Applications/Claude.app/Contents/MacOS/Claude

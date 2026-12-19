@@ -16,11 +16,10 @@ import (
 )
 
 const (
-	marker     = "latte/caffeinate"
-	targetName = "lattetestapp"
-	ownerName  = "lattetestowner"
-	scopeKey   = "LATTE_E2E_SCOPE"
-	// Defense in depth for a candidate that accidentally uses an absolute path.
+	marker       = "latte/caffeinate"
+	targetName   = "lattetestapp"
+	ownerName    = "lattetestowner"
+	scopeKey     = "LATTE_E2E_SCOPE"
 	latteProfile = `(version 1)(allow default)(deny process-exec (literal "/usr/bin/caffeinate") (literal "/usr/bin/pkill"))`
 )
 
@@ -41,7 +40,7 @@ type sandbox struct {
 	dir  string
 	bin  string
 	env  []string
-	pids []int // Target and owner PIDs, including the dead-PID fixture.
+	pids []int
 }
 
 func fixtureBin(t *testing.T) string {
@@ -51,7 +50,6 @@ func fixtureBin(t *testing.T) string {
 	check(t, err)
 	program, err := os.ReadFile(self)
 	check(t, err)
-	// Use actual executable copies so both pgrep and ps see their fixture names.
 	for _, name := range []string{"caffeinate", "pgrep", "pkill", targetName, ownerName} {
 		check(t, os.WriteFile(filepath.Join(bin, name), program, 0700))
 	}
@@ -210,18 +208,16 @@ func runFixture(scope, name string, args []string) error {
 		return err
 	case targetName:
 		if len(args) != 0 {
-			// Remain the enclosing app while the candidate resolves --while.
 			cmd := exec.Command(args[0], args[1:]...)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 			code := exitCode(cmd.Run())
 			if err := os.WriteFile(filepath.Join(scope, "ancestor-exit"), []byte(strconv.Itoa(code)), 0600); err != nil {
 				return err
 			}
-			// Keep the watch target alive until the harness has observed -w.
-			time.Sleep(2 * time.Minute)
+			time.Sleep(fixtureLifetime)
 			return nil
 		}
-		time.Sleep(2 * time.Minute)
+		time.Sleep(fixtureLifetime)
 		return nil
 	case ownerName:
 		if len(args) != 1 || (args[0] != "parent" && args[0] != "orphan") {
@@ -237,16 +233,17 @@ func runFixture(scope, name string, args []string) error {
 		if args[0] == "parent" {
 			return child.Run()
 		}
-		// The harness starts this short-lived intermediary, which in turn
-		// starts the fake. After it exits, launchd adopts the fake.
 		return child.Start()
 	default:
 		return fmt.Errorf("unexpected fixture executable %q", name)
 	}
 }
 
+// fixtureLifetime bounds every fixture process, so a crashed test leaks none for long.
+const fixtureLifetime = 2 * time.Minute
+
 func fakeCaffeinate(scope string, args []string) error {
-	deadline := time.Now().Add(2 * time.Minute) // Bound the lifetime even if the test crashes.
+	deadline := time.Now().Add(fixtureLifetime)
 	watchPID := 0
 	for i := 0; i < len(args)-1; i++ {
 		switch args[i] {
@@ -323,7 +320,6 @@ func readProcess(pid int) (process, error) {
 	if err != nil {
 		return process{}, err
 	}
-	// The start time and full argv stay the same across reparenting.
 	identity := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(strings.TrimPrefix(line, fields[0])), fields[1]))
 	return process{pid, ppid, strings.Join(fields[7:], " "), identity}, nil
 }

@@ -143,7 +143,6 @@ func testCLI(t *testing.T, bin, shims string) {
 		{"screen-space-true", []string{"--screen", "true"}, false, nil},
 		{"while-and-screen", []string{"--while", "$target", "--screen"}, false, oneTarget},
 		{"flags-and-while", []string{"--flags", "di", "--while", "$target"}, false, oneTarget},
-		// @effect/cli grammar: boolean value words, case-insensitive names, typo suggestions.
 		{"screen-equals-yes", []string{"--screen=yes"}, true, nil},
 		{"screen-equals-upper-true", []string{"--screen=TRUE"}, true, nil},
 		{"screen-equals-maybe", []string{"--screen=maybe"}, true, nil},
@@ -179,9 +178,6 @@ func testCLI(t *testing.T, bin, shims string) {
 		cliCase{name: "30m-while-ambiguous", args: []string{"30m", "--while", "$target"}, setup: twoTargets},
 	)
 
-	// 0.4.1 accepted these mixed-case option names but dropped their values, so
-	// `on --FLAGS di` started -is. That broke the README's promise that latte
-	// never ignores an option. Each must now behave exactly like its lowercase twin.
 	twins := map[string]struct {
 		golden string
 		argv   []string

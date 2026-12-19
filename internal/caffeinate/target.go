@@ -62,9 +62,6 @@ var knownApps = []knownApp{
 	}},
 }
 
-// genericMatcher matches an executable named query, or the main executable of
-// <query>.app. Helper executables live in nested bundles under
-// Contents/Frameworks, so they don't match.
 func genericMatcher(query string) func(string) bool {
 	name := strings.ToLower(query)
 	bundlePath := "/" + name + ".app/contents/macos/"

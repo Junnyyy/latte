@@ -22,7 +22,7 @@ import (
 // Options configure Run.
 type Options struct {
 	In       io.Reader // keys; put in raw mode when it is a terminal
-	Out      io.Writer // frames; latte draws on stderr, so stdout stays clean
+	Out      io.Writer // frames
 	Sessions caffeinate.Sessions
 	Self     int                 // latte's PID, which --while never picks
 	Initial  *caffeinate.Session // the session running at launch, or nil
@@ -74,19 +74,17 @@ func Run(ctx context.Context, o Options) int {
 				send(k)
 			}
 			if err != nil {
-				send(closedMsg{})
+				send(inputEndedMsg{})
 				return
 			}
 		}
 	}()
 
-	// A start or stop in flight finishes before latte exits, so quitting
-	// mid-restart never leaves the session killed but not restarted.
 	var mutating sync.WaitGroup
 	dispatch := func(effects []any) {
 		for _, e := range effects {
 			switch e.(type) {
-			case startEffect, stopEffect:
+			case restartEffect, stopEffect:
 				mutating.Add(1)
 				go func() {
 					msg := execute(ctx, o, e)
@@ -125,11 +123,10 @@ func Run(ctx context.Context, o Options) int {
 	return 0
 }
 
-// execute runs one effect against the system and returns its result event.
 func execute(ctx context.Context, o Options, e any) any {
 	s := o.Sessions
 	switch e := e.(type) {
-	case startEffect:
+	case restartEffect:
 		_ = s.Kill(ctx)
 		session, err := s.Start(ctx, e.spec)
 		return startedMsg{session, err}
@@ -158,12 +155,13 @@ type renderer struct {
 	out     io.Writer
 	width   func() int
 	last    string
-	rows    int // terminal rows the last write covered, counting the line after it
+	rows    int
 	started bool
+	stale   bool
 }
 
 func (r *renderer) draw(frame string) {
-	if r.started && frame == r.last {
+	if r.started && !r.stale && frame == r.last {
 		return
 	}
 	var b strings.Builder
@@ -181,14 +179,13 @@ func (r *renderer) draw(frame string) {
 	}
 	b.WriteString(frame + "\n\x1b[?2026l")
 	io.WriteString(r.out, b.String())
-	r.last, r.rows, r.started = frame, rowsOf(frame, r.width())+1, true
+	r.last, r.rows, r.started, r.stale = frame, rowsOf(frame, r.width())+1, true, false
 }
 
-// resize recounts the rows the last frame covers at the new width and forces a redraw.
 func (r *renderer) resize() {
 	if r.started {
 		r.rows = rowsOf(r.last, r.width()) + 1
-		r.last = "\x00"
+		r.stale = true
 	}
 }
 
@@ -202,7 +199,6 @@ func (r *renderer) finish() {
 
 var sgrCodes = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
-// rowsOf counts the terminal rows frame takes at width columns, wrapped lines included.
 func rowsOf(frame string, width int) int {
 	rows := 0
 	for line := range strings.SplitSeq(frame, "\n") {

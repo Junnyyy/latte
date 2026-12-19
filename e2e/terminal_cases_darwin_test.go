@@ -22,7 +22,7 @@ func testTTY(t *testing.T, bin, shims string) {
 				r := recording{Stdin: "tty (stdout tty, stderr pipe)"}
 				out, errOut := p.output()
 				r.Steps = append(r.Steps, s.observe(recordedStep{Action: "prompt"}, args, out, errOut, "", nil))
-				time.Sleep(100 * time.Millisecond) // The prompt is written just before raw mode is set.
+				time.Sleep(100 * time.Millisecond)
 				p.typeKeys(answer.key)
 				code := p.finish()
 				out, errOut = p.output()
@@ -189,8 +189,6 @@ func testTUI(t *testing.T, bin, shims string) {
 				if step.gone != "" {
 					waitFor(t, func() bool { return !strings.Contains(p.screen(), step.gone) }, "dismiss "+step.gone)
 				}
-				// A key can update both view and process state. Sample after the
-				// matching paint has settled, including for keys that do nothing.
 				time.Sleep(60 * time.Millisecond)
 				keptTime = keptTime || step.keepTime
 				appendFrame(step.keys, nil, keptTime)

@@ -11,9 +11,6 @@ import (
 	"github.com/Junnyyy/latte/internal/flags"
 )
 
-// driver plays the dashboard's event loop in one goroutine. Each IO reply is
-// automatic when its func is set; otherwise the effect waits for a finish call,
-// like a promise a test resolves by hand.
 type driver struct {
 	t *testing.T
 	m *model
@@ -22,12 +19,12 @@ type driver struct {
 	detect  func() *caffeinate.Session
 	resolve func(query string) (caffeinate.Target, error)
 
-	starts      []string // caffeinate args of each start
+	starts      []string
 	stops       int
 	queries     []string
 	detects     int
 	heldStarts  int
-	heldDetects []any // detectEffect or recoverEffect
+	heldDetects []any
 	heldResolve []resolveEffect
 	frames      []string
 }
@@ -48,7 +45,7 @@ func (d *driver) send(msg any) {
 		d.frames = append(d.frames, d.frame())
 		for _, e := range effects {
 			switch e := e.(type) {
-			case startEffect:
+			case restartEffect:
 				d.starts = append(d.starts, strings.Join(e.spec.Args(), " "))
 				if d.start != nil {
 					s, err := d.start(e.spec)
@@ -85,7 +82,6 @@ func (d *driver) send(msg any) {
 	}
 }
 
-// press types keys one at a time; "\r" is enter, "\x1b" esc, "\x7f" backspace.
 func (d *driver) press(keys string) {
 	for _, r := range keys {
 		for _, k := range decode([]byte(string(r))) {
@@ -149,7 +145,6 @@ func (d *driver) wantNoFrame(absent ...string) {
 	}
 }
 
-// startedAs is the session a start of spec produces at testNow.
 func startedAs(spec caffeinate.Spec) *caffeinate.Session {
 	return &caffeinate.Session{PID: 42, Flags: spec.Flags.String(), Started: testNow, Timeout: spec.Timeout, Watching: spec.Watch}
 }
@@ -242,7 +237,7 @@ func TestColors(t *testing.T) {
 
 func TestRemainingColor(t *testing.T) {
 	tests := []struct {
-		started time.Duration // before testNow
+		started time.Duration
 		want    string
 	}{
 		{time.Minute, "Remaining: 29m\n"},

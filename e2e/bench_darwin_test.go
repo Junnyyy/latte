@@ -11,9 +11,6 @@ import (
 	"time"
 )
 
-// TestSpeed compares wall time of whole latte invocations across binaries.
-// LATTE_BENCH_BINS lists name=path pairs, e.g. "bun=/a/latte,go=/b/latte".
-// Runs alternate between binaries so drift on the machine hits each equally.
 func TestSpeed(t *testing.T) {
 	spec := os.Getenv("LATTE_BENCH_BINS")
 	if spec == "" {
@@ -31,7 +28,6 @@ func TestSpeed(t *testing.T) {
 	runs := 30
 	shims := fixtureBin(t)
 
-	// Read-only commands run against the real system tools, as users run them.
 	host := func(path string, args ...string) func() {
 		return func() {
 			out, err := exec.Command(path, args...).CombinedOutput()
@@ -40,7 +36,6 @@ func TestSpeed(t *testing.T) {
 			}
 		}
 	}
-	// Commands that start or stop sessions run only inside the sandbox.
 	sandboxed := func(path string, s *sandbox, args ...string) func() {
 		return func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -49,7 +44,6 @@ func TestSpeed(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s %v: %v\n%s", path, args, err, out)
 			}
-			// off reports a stopped session only if on really started one.
 			if args[0] == "off" && !strings.Contains(string(out), "Caffeinate stopped") {
 				t.Fatalf("%s off found no session to stop:\n%s", path, out)
 			}
@@ -75,7 +69,7 @@ func TestSpeed(t *testing.T) {
 		samples := make([][]time.Duration, len(bins))
 		for i, b := range bins {
 			steps[i] = sc.step(b.path, newSandbox(t, shims, nil))
-			steps[i]() // Warm the page cache and signature checks.
+			steps[i]()
 		}
 		for range runs {
 			for i := range bins {

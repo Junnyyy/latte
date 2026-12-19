@@ -10,7 +10,6 @@ import (
 	"github.com/Junnyyy/latte/internal/flags"
 )
 
-// sgr is one text style: the code that turns it on and the one that turns it off.
 type sgr struct{ on, off string }
 
 var (
@@ -22,7 +21,6 @@ var (
 	cyan   = sgr{"36", "39"}
 )
 
-// span is text in a stack of styles, outermost first.
 type span struct {
 	text   string
 	styles []sgr
@@ -74,7 +72,6 @@ func transition(from, to []sgr) string {
 	return b.String()
 }
 
-// action is one key in a row of keys, such as "[o] on".
 type action struct {
 	key, label string
 	dim        bool
@@ -106,8 +103,6 @@ func toggle(on bool) span {
 	return styled(" ○", dim)
 }
 
-// view lays the dashboard out as Ink did: a one-column left margin, a blank
-// line between sections, and keys two columns apart.
 func view(m *model) []line {
 	lines := []line{{styled("☕ latte", bold)}, nil}
 	lines = append(lines, statusLines(m.session)...)

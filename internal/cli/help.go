@@ -12,7 +12,6 @@ const globalOptions = `  --completions sh|bash|fish|zsh  Generate a completion s
   --version                       Show the version of the application.
 `
 
-// help is the help text for sub, or for latte itself when sub is "".
 func help(sub, version string) string {
 	var b strings.Builder
 	b.WriteString("latte " + version + "\n\n")
@@ -43,7 +42,6 @@ ENVIRONMENT
 	return b.String()
 }
 
-// completions is a completion script for shell, one of shells.
 func completions(shell string) string {
 	switch shell {
 	case "zsh":

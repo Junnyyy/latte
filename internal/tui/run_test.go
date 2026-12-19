@@ -131,7 +131,6 @@ func TestColorEnabled(t *testing.T) {
 	}
 }
 
-// recordingSessions is a caffeinate system that logs each call and never blocks.
 type recordingSessions struct {
 	mu      sync.Mutex
 	calls   []string
@@ -152,7 +151,7 @@ func (r *recordingSessions) Detect(context.Context) *caffeinate.Session {
 }
 
 func (r *recordingSessions) Start(_ context.Context, spec caffeinate.Spec) (*caffeinate.Session, error) {
-	time.Sleep(50 * time.Millisecond) // a start is still in flight when q arrives
+	time.Sleep(50 * time.Millisecond)
 	r.log("start " + strings.Join(spec.Args(), " "))
 	r.mu.Lock()
 	defer r.mu.Unlock()

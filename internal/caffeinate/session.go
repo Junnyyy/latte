@@ -84,12 +84,11 @@ func (s Spec) Args() []string {
 	return args
 }
 
-// psSession is one parsed row of `ps -o pid=,ppid=,lstart=,args=`.
 type psSession struct {
 	Session
 	ppid     int
 	ours     bool
-	watchPID int // 0 = no -w
+	watchPID int
 }
 
 var (

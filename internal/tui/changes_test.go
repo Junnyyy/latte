@@ -18,7 +18,6 @@ var (
 	t3      = caffeinate.Owner{Kind: caffeinate.OwnerApp, PID: 24976, Name: "T3 Code"}
 )
 
-// session is latte's indefinite "-is" session, started a minute before testNow.
 func session(opts ...func(*caffeinate.Session)) *caffeinate.Session {
 	s := &caffeinate.Session{PID: 42, Flags: "-is", Started: testNow.Add(-time.Minute)}
 	for _, o := range opts {
@@ -43,7 +42,6 @@ func startedAt(at time.Time) func(*caffeinate.Session) {
 	return func(s *caffeinate.Session) { s.Started = at }
 }
 
-// specString writes a spec as caffeinate arguments, e.g. "-is -w 123 -t 90".
 func specString(p plan) string {
 	switch p.kind {
 	case planNothing:

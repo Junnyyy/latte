@@ -22,8 +22,6 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-# Both jobs derive the version from their own checkout, so publish never
-# trusts a VERSION file produced by the build job.
 bump_version() {
   local old major minor patch
   old=$(<VERSION)
@@ -99,7 +97,6 @@ verify() {
   fi
 }
 
-# Runs no Go toolchain and no latte binary: this step holds the write token.
 publish() {
   verify
 

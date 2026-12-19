@@ -26,7 +26,6 @@ type command struct{ env Env }
 func (c command) print(s string)   { io.WriteString(c.env.Stdout, s) }
 func (c command) println(s string) { io.WriteString(c.env.Stdout, s+"\n") }
 
-// fail prints msg on stderr and returns exit code 1.
 func (c command) fail(msg string) int {
 	io.WriteString(c.env.Stderr, msg+"\n")
 	return 1
@@ -73,7 +72,6 @@ func (c command) off(ctx context.Context) int {
 	return 0
 }
 
-// start starts a session for sel, ending after duration or when watch exits.
 func (c command) start(ctx context.Context, sel selection, duration, watch *string) int {
 	var timeout time.Duration
 	if duration != nil {
@@ -84,7 +82,6 @@ func (c command) start(ctx context.Context, sel selection, duration, watch *stri
 		timeout = d
 	}
 
-	// Resolve before touching a running session, so a typo leaves it alone.
 	var target *caffeinate.Target
 	if watch != nil {
 		procs, err := c.env.Sessions.Processes(ctx)
@@ -138,8 +135,6 @@ func (c command) start(ctx context.Context, sel selection, duration, watch *stri
 	return 0
 }
 
-// resolveFlags is the flag set for sel. A preset adds LATTE_FLAGS to its own
-// flags and warns about characters it ignores. Exact flags ignore LATTE_FLAGS.
 func (c command) resolveFlags(sel selection) flags.Set {
 	if sel.custom {
 		return sel.exact
@@ -155,7 +150,6 @@ func (c command) resolveFlags(sel selection) flags.Set {
 	return sel.preset.Flags | extra
 }
 
-// dashboard runs the TUI on stderr, so stdout stays clean.
 func (c command) dashboard(ctx context.Context) int {
 	extra, _ := flags.FromEnv(c.env.LatteFlags)
 	return tui.Run(ctx, tui.Options{
@@ -169,8 +163,6 @@ func (c command) dashboard(ctx context.Context) int {
 	})
 }
 
-// confirm asks a y/n question on stdout and reads one keypress in raw mode.
-// Without a terminal on stdin it says yes, so scripts don't hang.
 func (c command) confirm(question string) bool {
 	if !c.env.StdinTTY {
 		return true

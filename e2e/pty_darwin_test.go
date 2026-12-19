@@ -33,10 +33,10 @@ func openPTY(t *testing.T) (*os.File, *os.File) {
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	check(t, err)
 	t.Cleanup(func() { master.Close() })
-	check(t, ioctl(master, 0x20007454, 0)) // TIOCPTYGRANT
-	check(t, ioctl(master, 0x20007452, 0)) // TIOCPTYUNLK
+	check(t, ioctl(master, syscall.TIOCPTYGRANT, 0))
+	check(t, ioctl(master, syscall.TIOCPTYUNLK, 0))
 	var name [128]byte
-	check(t, ioctl(master, 0x40807453, uintptr(unsafe.Pointer(&name[0])))) // TIOCPTYGNAME
+	check(t, ioctl(master, syscall.TIOCPTYGNAME, uintptr(unsafe.Pointer(&name[0]))))
 	slave, err := os.OpenFile(string(bytes.TrimRight(name[:], "\x00")), os.O_RDWR|syscall.O_NOCTTY, 0)
 	check(t, err)
 	t.Cleanup(func() { slave.Close() })
@@ -298,7 +298,7 @@ func visibleScreen(raw string) string {
 			switch cell {
 			case 0:
 				line.WriteByte(' ')
-			case -1: // The second cell of a wide rune.
+			case -1:
 			default:
 				line.WriteRune(cell)
 			}

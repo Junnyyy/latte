@@ -19,14 +19,11 @@ const (
 	modePicker
 )
 
-// observed is a session as the dashboard last saw it.
 type observed struct {
 	session caffeinate.Session
 	at      time.Time
 }
 
-// slot is a submitted change waiting its turn. A resolving slot holds a
-// --while query whose target is still being looked up; it blocks the queue.
 type slot struct {
 	id        int
 	change    change
@@ -44,48 +41,44 @@ const (
 	outcomeRefused
 )
 
-// prompt is the duration or --while text field.
 type prompt struct {
 	value   string
 	refusal string
-	pending int // the slot the last enter submitted, 0 when none waits
+	pending int
 }
 
-// model is the whole dashboard. One goroutine owns it: update takes an event
-// and returns the effects to run, whose results come back as events.
 type model struct {
 	session  *observed
 	flags    flags.Set
-	defaults flags.Set // the awake preset plus LATTE_FLAGS; the picker's reset
+	defaults flags.Set
 	err      string
 	mode     mode
 	prompt   prompt
-	draft    flags.Set // the picker's working set
+	draft    flags.Set
 
-	queue   []*slot
-	running *slot // the change whose start or stop is in flight
-	failure string
-	version int // bumps on every session write, so stale polls are dropped
-	nextID  int
-	quit    bool
+	queue    []*slot
+	inFlight *slot
+	failure  string
+	version  int
+	nextID   int
+	quit     bool
 
 	now func() time.Time
 }
 
-// Events.
 type (
 	tickMsg    struct{}
 	startedMsg struct {
 		session *caffeinate.Session
 		err     error
 	}
-	stoppedMsg  struct{}
-	closedMsg   struct{} // the keyboard input ended
-	detectedMsg struct { // a status poll
+	stoppedMsg    struct{}
+	inputEndedMsg struct{}
+	detectedMsg   struct {
 		version int
 		session *caffeinate.Session
 	}
-	recoveredMsg struct{ session *caffeinate.Session } // the detect after a failed start
+	recoveredMsg struct{ session *caffeinate.Session }
 	resolvedMsg  struct {
 		slot   int
 		target caffeinate.Target
@@ -93,9 +86,8 @@ type (
 	}
 )
 
-// Effects.
 type (
-	startEffect   struct{ spec caffeinate.Spec } // kill, then start
+	restartEffect struct{ spec caffeinate.Spec }
 	stopEffect    struct{}
 	detectEffect  struct{ version int }
 	recoverEffect struct{}
@@ -116,16 +108,15 @@ func newModel(initial *caffeinate.Session, defaults flags.Set, now func() time.T
 	return m
 }
 
-// update applies one event and returns the effects it starts.
 func (m *model) update(msg any) []any {
 	var effects []any
 	switch msg := msg.(type) {
 	case key:
 		effects = m.press(msg)
-	case closedMsg:
+	case inputEndedMsg:
 		m.quit = true
 	case tickMsg:
-		if m.running == nil && m.session != nil {
+		if m.inFlight == nil && m.session != nil {
 			effects = append(effects, detectEffect{m.version})
 		}
 	case detectedMsg:
@@ -171,8 +162,6 @@ func (m *model) writeSession(o *observed) {
 	m.session = o
 }
 
-// enqueue adds a change to the queue. update pumps the queue once the event is
-// handled, so a caller can note the slot before the change runs.
 func (m *model) enqueue(c change, resolving bool) int {
 	m.nextID++
 	m.queue = append(m.queue, &slot{id: m.nextID, change: c, resolving: resolving})
@@ -189,10 +178,8 @@ func (m *model) withdraw(i int, o outcome, reason string) {
 	m.settle(s.id, o, reason)
 }
 
-// pump runs queued changes, one at a time, until one is in flight or the head
-// is still resolving.
 func (m *model) pump() []any {
-	for m.running == nil && len(m.queue) > 0 && !m.queue[0].resolving {
+	for m.inFlight == nil && len(m.queue) > 0 && !m.queue[0].resolving {
 		head := m.queue[0]
 		m.queue = m.queue[1:]
 		m.version++
@@ -205,21 +192,19 @@ func (m *model) pump() []any {
 		case planNothing:
 			m.settle(head.id, outcomeUnchanged, "")
 		case planStart:
-			m.running = head
-			return []any{startEffect{p.spec}}
+			m.inFlight = head
+			return []any{restartEffect{p.spec}}
 		case planStop:
-			m.running = head
+			m.inFlight = head
 			return []any{stopEffect{}}
 		}
 	}
 	return nil
 }
 
-// finish settles the change in flight. A failure drops every waiting change,
-// including ones still resolving.
 func (m *model) finish(o outcome) {
-	done := m.running
-	m.running = nil
+	done := m.inFlight
+	m.inFlight = nil
 	m.settle(done.id, o, "")
 	if o == outcomeFailed {
 		for _, waiting := range m.queue {
@@ -229,7 +214,6 @@ func (m *model) finish(o outcome) {
 	}
 }
 
-// settle tells the prompt how the change it submitted ended.
 func (m *model) settle(id int, o outcome, reason string) {
 	if id == 0 || id != m.prompt.pending {
 		return
@@ -302,7 +286,6 @@ func (m *model) press(k key) []any {
 	return nil
 }
 
-// typeInPrompt handles a key in the duration or --while prompt.
 func (m *model) typeInPrompt(k key) []any {
 	p := &m.prompt
 	switch k.kind {
@@ -318,7 +301,7 @@ func (m *model) typeInPrompt(k key) []any {
 		}
 		p.refusal = ""
 		if m.mode == modeWhile {
-			p.pending = m.enqueue(change{}, true)
+			p.pending = m.enqueue(change{kind: changeWhile}, true)
 			return []any{resolveEffect{p.pending, query}}
 		}
 		d, err := caffeinate.ParseDuration(query)

@@ -179,13 +179,11 @@ type allowance uint8
 
 const (
 	exact                 allowance = iota
-	helpText                        // 1: canonical commands and options must still appear.
-	removedFrameworkFlags           // 2: documented by help; no compatibility assertion for these flags.
-	// 3: the PTY uses a job-control shell, as a normal terminal does. All
-	// candidates must leave sessions running on quit. Terminal hangup is not compared.
-	versionNewline        // 4
-	frameworkErrorNewline // 5
-	completionText        // 6
+	helpText                        // 1
+	removedFrameworkFlags           // 2
+	versionNewline                  // 4
+	frameworkErrorNewline           // 5
+	completionText                  // 6
 )
 
 func allowOneBlankLine(stream []string) []string {
