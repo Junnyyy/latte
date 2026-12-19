@@ -126,7 +126,7 @@ copy still reads the arguments and parent PIDs of our own processes.
 
 Goldens live in `e2e/testdata/golden/`. Only the 0.4.1 binary may rewrite them,
 with `LATTE_E2E_UPDATE=1`. `e2e/README.md` has its SHA-256. The suite allows
-only the differences listed in `.audit/go-migration/design.md`. Any other diff
+only the differences listed in `e2e/DIFFERENCES.md`. Any other diff
 is a bug in the Go build.
 
 Dashboard goldens compare screen text, so they can't see color. The two
@@ -166,7 +166,7 @@ handling. It rejects boolean words and mixed-case options, and the last
 repeated `--flags` or `--while` wins.
 
 `e2e/bench_darwin_test.go` compares wall time of two binaries. See
-`.audit/go-migration/benchmark.md` for the numbers and what limits them.
+`e2e/BENCHMARK.md` for the numbers and what limits them.
 
 ## Session ownership
 

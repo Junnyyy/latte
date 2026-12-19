@@ -174,7 +174,7 @@ func jsonRecording(t *testing.T, r recording) []byte {
 	return buf.Bytes()
 }
 
-// Each exception maps to a numbered entry in .audit/go-migration/design.md.
+// Each exception maps to a numbered entry in DIFFERENCES.md.
 type allowance uint8
 
 const (
