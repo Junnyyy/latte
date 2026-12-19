@@ -152,8 +152,14 @@ func (c command) resolveFlags(sel selection) flags.Set {
 
 func (c command) dashboard(ctx context.Context) int {
 	extra, _ := flags.FromEnv(c.env.LatteFlags)
+	// Keys come only from a terminal. Piped bytes never stop or start a
+	// session: 0.4.1 failed to set raw mode and read none of them.
+	in := c.env.Stdin
+	if !c.env.StdinTTY {
+		in = strings.NewReader("")
+	}
 	return tui.Run(ctx, tui.Options{
-		In:        c.env.Stdin,
+		In:        in,
 		Out:       c.env.Stderr,
 		Sessions:  c.env.Sessions,
 		Self:      c.env.PID,

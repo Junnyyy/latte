@@ -140,7 +140,7 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 6. Shell completion scripts are latte's own. They complete the same commands and options.
 7. `latte on` honors an option name in any case. 0.4.1 accepted `--FLAGS dims`, `--SCREEN`, `-D`, and `--While app` but dropped their values, which broke the README's promise that latte never ignores an option. The parity suite checks each against its lowercase twin's golden. Accepted by the parent agent after the goldens showed the drop.
 8. The dashboard reads keys one at a time, so pasted text such as `30m` reaches a prompt. Ink passed a paste as one input, which the prompt ignored.
-9. The dashboard quits cleanly when its input ends. 0.4.1 crashed, because Ink can't set raw mode on a closed stdin.
+9. The dashboard quits cleanly when its input ends. Without a terminal on stdin, as in `printf x | latte`, it draws one frame, reads no keys, and exits 0. 0.4.1 crashed in both cases, because Ink can't set raw mode on a closed stdin or a pipe.
 10. Quitting the dashboard, by `q`, Ctrl-C, closed input, SIGHUP, or SIGTERM, waits for a start or stop already running, so latte never leaves a session stopped but not restarted. Changes still queued are dropped, as in 0.4.1. A signal still sets the exit code to 128 plus its number.
 
 11. A duration over 2562047h (about 292 years) is invalid, because Go's `time.Duration` holds at most that much. 0.4.1 passed it to caffeinate as `-t 3599999996400` or, past 2^53 seconds, as `-t 3.6e+23`. An invalid duration fails before `--while` is resolved, as every invalid duration did in 0.4.1.

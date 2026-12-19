@@ -145,6 +145,14 @@ func TestBareLatteOutsideATerminalShowsStatus(t *testing.T) {
 	}
 }
 
+func TestDashboardIgnoresKeysFromAPipe(t *testing.T) {
+	f := &fakeSessions{running: session("-is")}
+	r := run(f, cli.Env{StderrTTY: true, Stdin: strings.NewReader("x")})
+	if r.code != 0 || f.killed || len(f.started) != 0 {
+		t.Errorf("printf x | latte = %d, killed=%v, started=%d; want 0 with the session untouched", r.code, f.killed, len(f.started))
+	}
+}
+
 func TestOff(t *testing.T) {
 	tests := []struct {
 		name    string
