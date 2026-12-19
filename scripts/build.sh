@@ -14,7 +14,7 @@ trap 'rm -rf "$BUILD_DIR"' EXIT
 CANDIDATE="$BUILD_DIR/$(basename "$OUTFILE")"
 
 CGO_ENABLED=0 GOOS=darwin GOARCH="$GOARCH" \
-  go build -trimpath -ldflags='-s -w' -o "$CANDIDATE" .
+  go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$CANDIDATE" .
 
 # latte ships with no third-party modules. Build info lists each linked module as a dep line.
 if go version -m "$CANDIDATE" | grep -q $'^\tdep\t'; then

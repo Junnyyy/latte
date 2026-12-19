@@ -35,27 +35,15 @@ The command confirms that the Release workflow in this repository built the file
 
 ### From source
 
-Requires [Bun](https://bun.sh).
+Requires [Go](https://go.dev/dl/) 1.27 or later.
 
 ```sh
 git clone https://github.com/Junnyyy/latte.git
 cd latte
-bun install
+scripts/install.sh
 ```
 
-### For development (source-linked, changes take effect immediately)
-
-```sh
-bun run link
-```
-
-### For daily use (compiled binary, faster startup)
-
-```sh
-bun run install:global
-```
-
-Both methods install `latte` to `~/.local/bin/`. Make sure it's in your PATH:
+`scripts/install.sh` builds and signs `./latte`, then links `~/.local/bin/latte` to it. Run it again after you pull changes. Make sure `~/.local/bin` is in your `PATH`:
 
 ```sh
 # Add to ~/.zshrc or ~/.bashrc if not already present
@@ -65,7 +53,7 @@ export PATH="$HOME/.local/bin:$PATH"
 ## Uninstall
 
 ```sh
-bun run uninstall
+scripts/uninstall.sh
 ```
 
 Or manually: `rm ~/.local/bin/latte`
@@ -245,28 +233,28 @@ latte off           # clean up
 
 ## Architecture
 
-Built with [Bun](https://bun.sh), [Effect TS](https://effect.website), [@effect/cli](https://github.com/Effect-TS/effect/tree/main/packages/cli), and [Ink](https://github.com/vadimdemedes/ink).
+latte is a Go program with no third-party modules. It uses only the Go standard library.
 
-```
-ProcessService              Bun.spawn wrapper
-    |
-    +-- CaffeinateService   detect, start, kill caffeinate
-```
-
-Services use Effect's dependency injection (`Effect.Service` + `Layer`). Errors are type-safe tagged unions (`Data.TaggedError`). The CLI is declarative via `@effect/cli` with auto-generated help and shell completions (`latte --completions zsh`).
+| Package | Job |
+|---------|-----|
+| `internal/cli` | Parses arguments and runs `on`, `off`, `status`, and durations |
+| `internal/caffeinate` | Finds, starts, and stops `caffeinate` sessions, and resolves `--while` targets |
+| `internal/flags` | Names `caffeinate`'s flag letters and latte's presets |
+| `internal/tui` | Runs the dashboard: one goroutine owns its state, and I/O results come back as events |
+| `internal/term` | Detects terminals and sets raw mode |
 
 ## Development
 
 ```sh
-bun install
-bun run link                    # install as source symlink
-bun run dev -- status           # run directly without installing
-bun test                        # run tests
-bun run build                   # compile standalone binary
-bun run typecheck               # type check
+go run . status                         # run without building
+go test -race ./...                     # unit tests
+scripts/build.sh latte                  # build and sign ./latte
+LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e   # parity tests against 0.4.1
 ```
 
-CI runs `bun run typecheck`, `bun test`, and `bun run build` on every pull request and every push to `main`. Each CI install goes through [Socket Firewall](https://github.com/SocketDev/sfw-free) (`sfw`), which blocks known malicious packages. CI downloads a pinned `sfw` release and checks its SHA-256 before it runs it.
+The parity tests replay recorded output of latte 0.4.1 against the binary you built. They use a fake `caffeinate`, so they never touch a running session.
+
+CI runs `gofmt`, `go vet`, the race-enabled tests, the build, the parity tests, and [govulncheck](https://go.dev/doc/security/vuln/) on every pull request and every push to `main`. CI downloads Go from go.dev and checks its SHA-256 before it runs it. `scripts/build.sh` fails if the binary links any third-party module.
 
 ### Releasing
 
@@ -280,12 +268,12 @@ gh workflow run release.yml -f bump=major    # 0.1.0 -> 1.0.0
 
 The workflow runs CI first. On `main`, it then runs two jobs:
 
-1. The build job bumps the `package.json` version and cross-compiles darwin arm64 and x64 binaries on an Apple Silicon runner. It ad-hoc signs both executables, verifies their signatures, checks their versions, and scans them for private data. Then it writes `SHA256SUMS`. This job has read-only access to the repository.
+1. The build job bumps the version in `VERSION` and cross-compiles darwin arm64 and x64 binaries on an Apple Silicon runner. It ad-hoc signs both executables, verifies their signatures, checks their versions, and scans them for private data. Then it writes `SHA256SUMS`. This job has read-only access to the repository.
 2. The publish job checks the binaries against `SHA256SUMS` and records build provenance for them. Then it commits the version bump, tags, pushes, and creates a GitHub Release with both binaries and `SHA256SUMS`.
 
-Only the publish job can write to the repository. It installs no dependencies and runs no latte binary, so no package code runs while it holds write access. `scripts/release.sh` refuses to run outside GitHub Actions.
+Only the publish job can write to the repository. It runs no Go toolchain and no latte binary, so no build code runs while it holds write access. `scripts/release.sh` refuses to run outside GitHub Actions.
 
-To build and check locally without publishing, run `bun run build` and `./latte --version`. Ad-hoc signing prevents invalid-signature startup failures. It does not notarize the executable.
+To build and check locally without publishing, run `scripts/build.sh latte` and `./latte --version`. Ad-hoc signing prevents invalid-signature startup failures. It does not notarize the executable.
 
 ## License
 
