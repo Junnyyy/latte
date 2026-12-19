@@ -101,7 +101,7 @@ by its PID afterwards.
 
 `e2e/` replays 213 scenarios recorded from the last Bun build of latte
 against a built binary: 183 CLI, 10 TTY, and 20 dashboard. Count them with
-`ls e2e/testdata/golden/{cli,tty,tui} | wc -l`. That Bun build is `main` at
+`find e2e/testdata/golden -name '*.json' | wc -l`. That Bun build is `main` at
 728bcff. It reports version 0.4.1 but has 17 commits after the v0.4.1 tag, so
 the tests and docs call it 0.4.1. Run it on macOS:
 
@@ -247,10 +247,16 @@ for other signals: the Go runtime keeps its handler, which ignores SIGALRM,
 SIGUSR1, and SIGUSR2 and dumps stacks on SIGQUIT. The re-raised signal arrives
 on another thread, so `main` waits for it before it calls `os.Exit`.
 
+`signal.Reset` also brings back an ignore that latte inherited, as under
+`nohup`. `main` reads `signal.Ignored` before the dashboard catches anything,
+and skips the re-raise for a signal that was ignored at start.
+
 To test how latte ends on a signal, start it on a PTY without the `bash -c
 'set -m; …'` wrapper that `sandbox.terminal` adds for a stderr TTY. With the
 wrapper, the signal reaches bash, and the test passes whatever latte does.
 `e2e/signal_darwin_test.go` starts latte directly as its session leader.
+When latte exits, macOS revokes the slave side of its PTY, so read the
+terminal modes after exit through the master.
 
 The fixed 100 ms pause in `Start` is most of a restart. A restart is fast enough
 for the dashboard to restart `caffeinate` on a settings key with no progress
