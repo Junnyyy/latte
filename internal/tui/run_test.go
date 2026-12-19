@@ -316,7 +316,7 @@ func TestRunExitsAtOnceOnASignalWhileWaitingToQuit(t *testing.T) {
 	}
 }
 
-func TestRunRestoresTheTerminalOnOtherSignals(t *testing.T) {
+func TestRunExitsOnOtherSignals(t *testing.T) {
 	for _, sig := range []syscall.Signal{syscall.SIGQUIT, syscall.SIGUSR1, syscall.SIGUSR2, syscall.SIGALRM} {
 		t.Run(sig.String(), func(t *testing.T) {
 			keys, typing := io.Pipe()

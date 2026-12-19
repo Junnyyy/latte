@@ -23,6 +23,12 @@ func main() {
 	// latte. Unlike signal.Ignore, this leaves SIGPIPE alone in the caffeinate
 	// latte spawns.
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
+	// A signal ignored when latte started, as under nohup, stays ignored after
+	// signal.Reset, so latte can't die by it.
+	deadly := map[syscall.Signal]bool{}
+	for _, sig := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM} {
+		deadly[sig] = !signal.Ignored(sig)
+	}
 	code := cli.Run(context.Background(), os.Args[1:], cli.Env{
 		Stdin:      os.Stdin,
 		Stdout:     os.Stdout,
@@ -38,13 +44,10 @@ func main() {
 	// Once latte stops catching it, the Go runtime dies by SIGHUP, SIGINT, or
 	// SIGTERM, and by no other signal. The signal arrives on another thread,
 	// so main waits.
-	if code > 128 {
-		switch sig := syscall.Signal(code - 128); sig {
-		case syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM:
-			signal.Reset(sig)
-			_ = syscall.Kill(os.Getpid(), sig)
-			time.Sleep(time.Second)
-		}
+	if sig := syscall.Signal(code - 128); code > 128 && deadly[sig] {
+		signal.Reset(sig)
+		_ = syscall.Kill(os.Getpid(), sig)
+		time.Sleep(time.Second)
 	}
 	os.Exit(code)
 }
