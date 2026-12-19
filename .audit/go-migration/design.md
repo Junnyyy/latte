@@ -5,6 +5,11 @@ lowest supply-chain risk we can reach, using current Go practice. The old TS
 code is a behavior reference only. Its structure (Effect services, layers,
 React components) is not carried over.
 
+"0.4.1" in this document means the Bun build of `main` at 728bcff, the commit
+this branch starts from. It reports version 0.4.1 but has 17 commits after the
+v0.4.1 tag, such as showing which app started a session. The goldens and the
+benchmark use that build.
+
 ## Dependency stance
 
 - The module requires nothing. `go.mod` has no `require` line, and
@@ -137,7 +142,7 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 3. `caffeinate` starts in its own session (setsid), so a terminal hangup can no longer kill a session started from the TUI.
 4. `--version` prints one trailing newline, not two.
 5. Framework error messages end with one newline, not a blank line.
-6. Shell completion scripts are latte's own. They complete the same commands and options.
+6. Shell completion scripts are latte's own. They complete the same commands and options. The Bash and Zsh scripts also complete `on`'s options after a duration such as `30m`, which 0.4.1's scripts did not. The Fish script, like 0.4.1's, completes them only after `on`.
 7. `latte on` honors an option name in any case. 0.4.1 accepted `--FLAGS dims`, `--SCREEN`, `-D`, and `--While app` but dropped their values, which broke the README's promise that latte never ignores an option. The parity suite checks each against its lowercase twin's golden. Accepted by the parent agent after the goldens showed the drop.
 8. The dashboard reads keys one at a time, so pasted text such as `30m` reaches a prompt. Ink passed a paste as one input, which the prompt ignored.
 9. The dashboard quits cleanly when its input ends. Without a terminal on stdin, as in `printf x | latte`, it draws one frame, reads no keys, and exits 0. 0.4.1 crashed in both cases, because Ink can't set raw mode on a closed stdin or a pipe.
@@ -147,7 +152,7 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 
 12. After SIGQUIT, SIGUSR1, SIGUSR2, or SIGALRM, the dashboard restores the terminal and exits with status 128 plus the signal number. 0.4.1 died by the signal. A shell shows the same `$?` for both. The Go runtime keeps its own handler for these four signals, so latte can't die by them without cgo.
 
-13. The dashboard draws each line at its full width and lets the terminal wrap it. Ink wrapped text inside its boxes, so a terminal narrower than the 76-column key row showed a different layout in 0.4.1. After a resize, latte counts the old frame's rows at the new width, which matches a terminal that reflows wrapped lines, such as Terminal.app or iTerm2.
+13. The dashboard draws each line at its full width and lets the terminal wrap it. Ink wrapped text inside its boxes, so a terminal narrower than the 76-column key row showed a different layout in 0.4.1. After a resize, latte counts the old frame's rows at the new width. That count is right for a terminal that reflows wrapped lines. In a terminal that doesn't reflow, such as the e2e screen model, growing the window from 50 to 120 columns left a stale copy of the title row. Nobody has checked which behavior Terminal.app or iTerm2 shows.
 
 14. With `CI` set in the environment, the dashboard draws as usual. Ink drew nothing until exit when it saw `CI`.
 

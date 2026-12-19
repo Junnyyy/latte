@@ -13,7 +13,9 @@ Measured on 2026-12-18 on an 18-core Apple Silicon Mac, macOS 27.2.1, with
 binaries, after one warm-up run each. A second run gave medians within 2 ms
 of these. After the review fixes (the @effect/cli parser port, UTC ps
 times, and SIGPIPE handling), a rerun at load average 15 gave Bun 52.1, 75.0,
-and 325.5 ms against Go 3.6, 27.6, and 226.1 ms: the same ratios. Rerun it with:
+and 325.5 ms against Go 3.6, 27.6, and 226.1 ms: the same ratios. The
+benchmark checks only that each run exits 0, not what it prints. The parity
+suite checks the output. Rerun it with:
 
 ```sh
 LATTE_BENCH_BINS="bun=/path/to/latte-0.4.1-bun,go=$PWD/latte" go test -count=1 -run TestSpeed -v ./e2e

@@ -99,9 +99,11 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 213 recorded scenarios of latte 0.4.1, the last Bun release,
+`e2e/` replays 213 scenarios recorded from the last Bun build of latte
 against a built binary: 183 CLI, 10 TTY, and 20 dashboard. Count them with
-`ls e2e/testdata/golden/{cli,tty,tui} | wc -l`. Run it on macOS:
+`ls e2e/testdata/golden/{cli,tty,tui} | wc -l`. That Bun build is `main` at
+728bcff. It reports version 0.4.1 but has 17 commits after the v0.4.1 tag, so
+the tests and docs call it 0.4.1. Run it on macOS:
 
 ```sh
 LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e

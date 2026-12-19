@@ -12,7 +12,7 @@ The tests need access to the macOS process table and pseudo-terminals. If the ho
 
 ## Refreshing the Bun baseline
 
-Use only the known Bun 0.4.1 binary for baseline updates. Its SHA-256 is `42cb16bd4ded44fa69a517a723ac7bf2334f7b0d3cd8e98db091892937f9026a`.
+Use only the known Bun 0.4.1 binary for baseline updates. It was built from `main` at 728bcff, which reports version 0.4.1 and has 17 commits after the v0.4.1 tag. Its SHA-256 is `42cb16bd4ded44fa69a517a723ac7bf2334f7b0d3cd8e98db091892937f9026a`.
 
 ```sh
 PATH=/usr/local/go/bin:$PATH LATTE_E2E_BIN=/absolute/path/to/latte-0.4.1-bun \
