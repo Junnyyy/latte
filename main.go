@@ -5,7 +5,9 @@ import (
 	"context"
 	_ "embed"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/Junnyyy/latte/internal/caffeinate"
 	"github.com/Junnyyy/latte/internal/cli"
@@ -16,6 +18,10 @@ import (
 var version string
 
 func main() {
+	// With SIGPIPE caught, a write to a closed stdout fails instead of killing
+	// latte, so `latte status | true` exits 0 as 0.4.1 did. Unlike
+	// signal.Ignore, this leaves SIGPIPE alone in the caffeinate latte spawns.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 	os.Exit(cli.Run(context.Background(), os.Args[1:], cli.Env{
 		Stdin:      os.Stdin,
 		Stdout:     os.Stdout,
