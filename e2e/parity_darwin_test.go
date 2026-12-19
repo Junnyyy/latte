@@ -177,12 +177,12 @@ func jsonRecording(t *testing.T, r recording) []byte {
 type allowance uint8
 
 const (
-	exact allowance = iota
-	helpText
-	removedFrameworkFlags
-	versionNewline
-	frameworkErrorNewline
-	completionText
+	exact                 allowance = 0
+	helpText              allowance = 1
+	removedFrameworkFlags allowance = 2
+	versionNewline        allowance = 4
+	frameworkErrorNewline allowance = 5
+	completionText        allowance = 6
 )
 
 func allowOneBlankLine(stream []string) []string {
