@@ -11,6 +11,7 @@ import (
 	"github.com/Junnyyy/latte/internal/caffeinate"
 	"github.com/Junnyyy/latte/internal/flags"
 	"github.com/Junnyyy/latte/internal/term"
+	"github.com/Junnyyy/latte/internal/tui"
 )
 
 const reset = "\x1b[0m"
@@ -154,11 +155,17 @@ func (c command) resolveFlags(sel selection) flags.Set {
 	return sel.preset.Flags | extra
 }
 
-// DefaultFlags is the dashboard's starting flag set: the awake preset plus
-// LATTE_FLAGS, without warnings.
-func DefaultFlags(latteFlags string) flags.Set {
-	extra, _ := flags.FromEnv(latteFlags)
-	return flags.Awake.Flags | extra
+// dashboard runs the TUI on stderr, so stdout stays clean.
+func (c command) dashboard(ctx context.Context) int {
+	extra, _ := flags.FromEnv(c.env.LatteFlags)
+	return tui.Run(ctx, tui.Options{
+		In:       c.env.Stdin,
+		Out:      c.env.Stderr,
+		Sessions: c.env.Sessions,
+		Self:     c.env.PID,
+		Initial:  c.env.Sessions.Detect(ctx),
+		Defaults: flags.Awake.Flags | extra,
+	})
 }
 
 // confirm asks a y/n question on stdout and reads one keypress in raw mode.

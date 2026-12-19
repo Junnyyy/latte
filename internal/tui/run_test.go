@@ -1,0 +1,196 @@
+package tui
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Junnyyy/latte/internal/caffeinate"
+	"github.com/Junnyyy/latte/internal/flags"
+)
+
+func TestDecode(t *testing.T) {
+	tests := []struct {
+		in   string
+		want []key
+	}{
+		{"o", []key{{kind: keyRune, r: 'o'}}},
+		{"ab", []key{{kind: keyRune, r: 'a'}, {kind: keyRune, r: 'b'}}},
+		{"é", []key{{kind: keyRune, r: 'é'}}},
+		{"\r", []key{{kind: keyEnter}}},
+		{"\x1b", []key{{kind: keyEscape}}},
+		{"\x7f", []key{{kind: keyBackspace}}},
+		{"\b", []key{{kind: keyBackspace}}},
+		{"\x03", []key{{kind: keyCtrlC}}},
+		{"\x1b[A", []key{{kind: keyOther}}},
+		{"\x1b[1;5C", []key{{kind: keyOther}}},
+		{"\x1bOP", []key{{kind: keyOther}}},
+		{"\x1bo", []key{{kind: keyOther}}},
+		{"\x1b[Ax", []key{{kind: keyOther}, {kind: keyRune, r: 'x'}}},
+		{"\t", []key{{kind: keyOther}}},
+		{"\n", []key{{kind: keyOther}}},
+	}
+	for _, tt := range tests {
+		if got := decode([]byte(tt.in)); !slices.Equal(got, tt.want) {
+			t.Errorf("decode(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestRendererRedrawsInPlaceLikeInk(t *testing.T) {
+	var out bytes.Buffer
+	r := &renderer{out: &out, width: func() int { return 100 }}
+	first := " ☕ latte\n\n ○ Inactive — no caffeinate running\n\n [o] on"
+	r.draw(first)
+	if want := "\x1b[?2026h\x1b[?25l" + first + "\n\x1b[?2026l"; out.String() != want {
+		t.Fatalf("first frame = %q, want %q", out.String(), want)
+	}
+
+	out.Reset()
+	r.draw(first)
+	if out.Len() != 0 {
+		t.Errorf("an unchanged frame was written again: %q", out.String())
+	}
+
+	// Ink erased a five-line frame with five "erase line, up one" pairs, then
+	// erased the top line and returned to column one.
+	r.draw("next")
+	want := "\x1b[?2026h" + strings.Repeat("\x1b[2K\x1b[1A", 5) + "\x1b[2K\x1b[G" + "next\n\x1b[?2026l"
+	if out.String() != want {
+		t.Errorf("redraw = %q, want %q", out.String(), want)
+	}
+
+	out.Reset()
+	r.finish()
+	if out.String() != "\x1b[?25h\x1b[?25h" {
+		t.Errorf("finish = %q", out.String())
+	}
+}
+
+func TestRowsOfCountsWrappedLines(t *testing.T) {
+	tests := []struct {
+		frame string
+		width int
+		want  int
+	}{
+		{"a\nb", 10, 2},
+		{strings.Repeat("x", 10), 10, 1},
+		{strings.Repeat("x", 11), 10, 2},
+		{"\x1b[1m" + strings.Repeat("x", 10) + "\x1b[22m", 10, 1},
+		{" ☕ latte", 9, 1},
+		{" ☕ latte", 8, 2},
+		{strings.Repeat("x", 500), 0, 1},
+	}
+	for _, tt := range tests {
+		if got := rowsOf(tt.frame, tt.width); got != tt.want {
+			t.Errorf("rowsOf(%q, %d) = %d, want %d", tt.frame, tt.width, got, tt.want)
+		}
+	}
+}
+
+func TestColorEnabled(t *testing.T) {
+	tests := []struct {
+		env  map[string]string
+		want bool
+	}{
+		{map[string]string{}, false},
+		{map[string]string{"TERM": "xterm-256color"}, true},
+		{map[string]string{"TERM": "xterm"}, true},
+		{map[string]string{"TERM": "dumb"}, false},
+		{map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, true},
+		{map[string]string{"TERM_PROGRAM": "iTerm.app"}, true},
+		{map[string]string{"COLORTERM": "truecolor"}, true},
+		{map[string]string{"TERM": "xterm-256color", "FORCE_COLOR": "0"}, false},
+		{map[string]string{"FORCE_COLOR": "1"}, true},
+		{map[string]string{"TERM": "dumb", "FORCE_COLOR": ""}, true},
+		{map[string]string{"CI": "true"}, false},
+		{map[string]string{"CI": "true", "GITHUB_ACTIONS": "true"}, true},
+	}
+	for _, tt := range tests {
+		lookup := func(k string) (string, bool) { v, ok := tt.env[k]; return v, ok }
+		if got := colorEnabled(lookup); got != tt.want {
+			t.Errorf("colorEnabled(%v) = %v, want %v", tt.env, got, tt.want)
+		}
+	}
+}
+
+// recordingSessions is a caffeinate system that logs each call and never blocks.
+type recordingSessions struct {
+	mu      sync.Mutex
+	calls   []string
+	running *caffeinate.Session
+}
+
+func (r *recordingSessions) log(call string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.calls = append(r.calls, call)
+}
+
+func (r *recordingSessions) Detect(context.Context) *caffeinate.Session {
+	r.log("detect")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.running
+}
+
+func (r *recordingSessions) Start(_ context.Context, spec caffeinate.Spec) (*caffeinate.Session, error) {
+	time.Sleep(50 * time.Millisecond) // a start is still in flight when q arrives
+	r.log("start " + strings.Join(spec.Args(), " "))
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.running = &caffeinate.Session{PID: 42, Flags: spec.Flags.String(), Started: time.Now()}
+	return r.running, nil
+}
+
+func (r *recordingSessions) Kill(context.Context) error {
+	r.log("kill")
+	return nil
+}
+
+func (r *recordingSessions) Processes(context.Context) ([]caffeinate.Process, error) {
+	r.log("processes")
+	return nil, nil
+}
+
+func TestRunDrawsOnOutAndFinishesAStartBeforeQuitting(t *testing.T) {
+	keys, typing := io.Pipe()
+	var out bytes.Buffer
+	sessions := &recordingSessions{}
+	done := make(chan int)
+	go func() {
+		done <- Run(context.Background(), Options{In: keys, Out: &out, Sessions: sessions, Self: 1, Defaults: flags.Awake.Flags})
+	}()
+
+	typing.Write([]byte("o"))
+	time.Sleep(10 * time.Millisecond)
+	typing.Write([]byte("q"))
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Errorf("exit code %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return after q")
+	}
+	typing.Close()
+
+	sessions.mu.Lock()
+	calls := slices.Clone(sessions.calls)
+	sessions.mu.Unlock()
+	if !slices.Equal(calls, []string{"kill", "start -is"}) {
+		t.Errorf("calls = %q, want kill then start", calls)
+	}
+	o := out.String()
+	if !strings.HasPrefix(o, "\x1b[?2026h\x1b[?25l ☕ latte") || !strings.HasSuffix(o, "\x1b[?25h") {
+		t.Errorf("output = %q", o)
+	}
+	if !strings.Contains(o, "Inactive") {
+		t.Errorf("no inactive frame in %q", o)
+	}
+}

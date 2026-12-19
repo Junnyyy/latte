@@ -64,6 +64,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 
 	switch {
+	case len(args) == 0 && env.StderrTTY:
+		return c.dashboard(ctx)
 	case len(args) == 0:
 		return c.status(ctx)
 	case sub == "":
