@@ -43,10 +43,13 @@ other toolchain downloads. Dependabot does not update this pin. To bump Go,
 set `GO_VERSION` and `GO_DARWIN_ARM64_SHA256` together. Read the checksum from
 `https://go.dev/dl/?mode=json&include=all`.
 
-Builds are reproducible. The same commit built twice under the same file name
-gives the same bytes, for arm64 and x64. `codesign` embeds the file name as the
-signature identifier, so two builds under different names differ by those
-bytes only. Compare the unsigned output of `go build` if the names differ.
+Builds are reproducible. The same source built twice under the same file name
+gives the same bytes, for arm64 and x64. `scripts/build.sh` passes
+`-buildvcs=false`, because the release job builds with an uncommitted `VERSION`
+bump: with VCS stamping, the release binary would record a dirty pre-bump
+commit, and no rebuild from the tag could match it. The provenance attestation
+records the commit instead. `codesign` embeds the file name as the signature
+identifier, so two builds under different names differ by those bytes only.
 
 Pin every GitHub Action by commit SHA with a `# vX.Y.Z` comment.
 

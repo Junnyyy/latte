@@ -33,6 +33,16 @@ gh attestation verify latte-darwin-arm64 --repo Junnyyy/latte
 
 The command confirms that the Release workflow in this repository built the file. Releases up to v0.4.1 have no attestation.
 
+You can also rebuild a release and compare hashes. Releases after v0.4.1 build reproducibly. Run `go version latte-darwin-arm64` to see the Go version a release used, then build the release tag with that version under the same file name:
+
+```sh
+git checkout v0.5.0
+scripts/build.sh latte-darwin-arm64 arm64
+shasum -a 256 latte-darwin-arm64
+```
+
+The hash matches the release's `SHA256SUMS` line for that file.
+
 ### From source
 
 Requires [Go](https://go.dev/dl/) 1.27 or later.
