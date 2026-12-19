@@ -107,7 +107,7 @@ func parsePsLine(line string) (psSession, bool) {
 	}
 	pid, _ := strconv.Atoi(m[1])
 	ppid, _ := strconv.Atoi(m[2])
-	started, err := time.ParseInLocation(lstartShape, strings.Join(strings.Fields(m[3]), " "), time.Local)
+	started, err := time.ParseInLocation(lstartShape, strings.Join(strings.Fields(m[3]), " "), time.UTC)
 	if err != nil {
 		return psSession{}, false
 	}

@@ -34,7 +34,9 @@ type Sessions interface {
 }
 
 // System runs ps, pgrep, pkill, and caffeinate by bare name through PATH,
-// with LC_ALL=C so ps prints dates in the shape latte parses.
+// with LC_ALL=C and TZ=UTC so ps prints start times in a shape and zone latte
+// parses. Go and libc read some TZ values differently, so latte never asks
+// either to convert local time.
 // The zero value is ready to use.
 type System struct {
 	run   func(ctx context.Context, name string, args ...string) (string, error)
@@ -48,7 +50,7 @@ func (s System) output(ctx context.Context, name string, args ...string) (string
 		return s.run(ctx, name, args...)
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC")
 	out, err := cmd.Output()
 	return string(out), err
 }

@@ -84,8 +84,8 @@ func (m *machine) system() System {
 
 const t3Code = "/Applications/T3 Code.app/Contents/MacOS/T3 Code"
 
-func local(s string) time.Time {
-	t, err := time.ParseInLocation(lstartShape, s, time.Local)
+func psTime(s string) time.Time {
+	t, err := time.ParseInLocation(lstartShape, s, time.UTC)
 	if err != nil {
 		panic(err)
 	}
@@ -104,28 +104,28 @@ func TestDetect(t *testing.T) {
 		{
 			"an indefinite session",
 			[]fakeCaffeinate{{42, 1, "Mon Apr  6 10:00:00 2026", "caffeinate -imsu"}}, nil,
-			&Session{PID: 42, Flags: "-imsu", Started: local("Mon Apr 6 10:00:00 2026"), Owner: Owner{Kind: OwnerUnknown}},
+			&Session{PID: 42, Flags: "-imsu", Started: psTime("Mon Apr 6 10:00:00 2026"), Owner: Owner{Kind: OwnerUnknown}},
 		},
 		{
 			"a timed session",
 			[]fakeCaffeinate{{42, 1, "Mon Apr  6 10:00:00 2026", "caffeinate -imsu -t 1800"}}, nil,
-			&Session{PID: 42, Flags: "-imsu", Started: local("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute, Owner: Owner{Kind: OwnerUnknown}},
+			&Session{PID: 42, Flags: "-imsu", Started: psTime("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute, Owner: Owner{Kind: OwnerUnknown}},
 		},
 		{
 			"no mode flags",
 			[]fakeCaffeinate{{42, 1, "Mon Apr  6 10:00:00 2026", "caffeinate -t 1800"}}, nil,
-			&Session{PID: 42, Started: local("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute, Owner: Owner{Kind: OwnerUnknown}},
+			&Session{PID: 42, Started: psTime("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute, Owner: Owner{Kind: OwnerUnknown}},
 		},
 		{
 			"names the watched process from its executable",
 			[]fakeCaffeinate{{42, 1, "Mon Apr  6 10:00:00 2026", "latte/caffeinate -is -w 4242"}},
 			map[int]string{4242: "/Applications/Cursor.app/Contents/MacOS/Cursor"},
-			&Session{PID: 42, Flags: "-is", Started: local("Mon Apr 6 10:00:00 2026"), Watching: cursor},
+			&Session{PID: 42, Flags: "-is", Started: psTime("Mon Apr 6 10:00:00 2026"), Watching: cursor},
 		},
 		{
 			"falls back to the PID when the watched process can't be looked up",
 			[]fakeCaffeinate{{42, 1, "Mon Apr  6 10:00:00 2026", "latte/caffeinate -is -w 4242 -t 600"}}, nil,
-			&Session{PID: 42, Flags: "-is", Started: local("Mon Apr 6 10:00:00 2026"), Timeout: 10 * time.Minute, Watching: &Target{PID: 4242, Name: "PID 4242"}},
+			&Session{PID: 42, Flags: "-is", Started: psTime("Mon Apr 6 10:00:00 2026"), Timeout: 10 * time.Minute, Watching: &Target{PID: 4242, Name: "PID 4242"}},
 		},
 		{
 			"prefers latte's session when another app's is listed first",
@@ -134,19 +134,19 @@ func TestDetect(t *testing.T) {
 				{88991, 20325, "Sun Nov 29 15:00:00 2026", "latte/caffeinate -dis -w 24976"},
 			},
 			map[int]string{24976: t3Code},
-			&Session{PID: 88991, Flags: "-dis", Started: local("Sun Nov 29 15:00:00 2026"), Watching: &Target{PID: 24976, Name: "T3 Code"}},
+			&Session{PID: 88991, Flags: "-dis", Started: psTime("Sun Nov 29 15:00:00 2026"), Watching: &Target{PID: 24976, Name: "T3 Code"}},
 		},
 		{
 			"names the app that started a session latte did not",
 			[]fakeCaffeinate{{57131, 24976, "Sun Nov 29 22:18:00 2026", "caffeinate -i -w 24976"}},
 			map[int]string{24976: t3Code},
-			&Session{PID: 57131, Flags: "-i", Started: local("Sun Nov 29 22:18:00 2026"),
+			&Session{PID: 57131, Flags: "-i", Started: psTime("Sun Nov 29 22:18:00 2026"),
 				Watching: &Target{PID: 24976, Name: "T3 Code"}, Owner: Owner{Kind: OwnerApp, PID: 24976, Name: "T3 Code"}},
 		},
 		{
 			"a parent that can't be looked up leaves the owner unknown",
 			[]fakeCaffeinate{{42, 500, "Mon Apr  6 10:00:00 2026", "caffeinate -is"}}, nil,
-			&Session{PID: 42, Flags: "-is", Started: local("Mon Apr 6 10:00:00 2026"), Owner: Owner{Kind: OwnerUnknown}},
+			&Session{PID: 42, Flags: "-is", Started: psTime("Mon Apr 6 10:00:00 2026"), Owner: Owner{Kind: OwnerUnknown}},
 		},
 	}
 	for _, tt := range tests {
@@ -162,7 +162,7 @@ func TestDetect(t *testing.T) {
 
 func TestDetectReadsRightAlignedPS(t *testing.T) {
 	ps, ok := parsePsLine("  42     1 Mon Apr  6 10:00:00 2026 latte/caffeinate -is -t 1800")
-	want := psSession{Session: Session{PID: 42, Flags: "-is", Started: local("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute}, ppid: 1, ours: true}
+	want := psSession{Session: Session{PID: 42, Flags: "-is", Started: psTime("Mon Apr 6 10:00:00 2026"), Timeout: 30 * time.Minute}, ppid: 1, ours: true}
 	if !ok || !sameSession(&ps.Session, &want.Session) || ps.ppid != 1 || !ps.ours {
 		t.Errorf("parsePsLine = %+v, %v", ps, ok)
 	}
@@ -243,7 +243,7 @@ func TestProcesses(t *testing.T) {
 }
 
 func TestElapsedAndRemaining(t *testing.T) {
-	now := local("Mon Apr 6 10:00:00 2026")
+	now := psTime("Mon Apr 6 10:00:00 2026")
 	s := Session{Started: now.Add(-90*time.Second - 500*time.Millisecond), Timeout: 2 * time.Minute}
 	if got := s.Elapsed(now); got != 90*time.Second {
 		t.Errorf("Elapsed = %v", got)
@@ -271,18 +271,22 @@ func deref(s *Session) any {
 	return *s
 }
 
-func TestSystemReadsPSInAnyLocale(t *testing.T) {
-	for _, locale := range []string{"fr_FR.UTF-8", "ja_JP.UTF-8"} {
-		t.Run(locale, func(t *testing.T) {
-			t.Setenv("LC_ALL", locale)
-			t.Setenv("LANG", locale)
+func TestSystemReadsPSInAnyLocaleAndZone(t *testing.T) {
+	for _, env := range [][2]string{
+		{"LC_ALL", "fr_FR.UTF-8"},
+		{"LC_ALL", "ja_JP.UTF-8"},
+		{"TZ", "GMT+06:00"},
+		{"TZ", "Asia/Kathmandu"},
+	} {
+		t.Run(env[0]+"="+env[1], func(t *testing.T) {
+			t.Setenv(env[0], env[1])
 			out, err := System{}.output(t.Context(), "ps", "-o", "pid=,ppid=,lstart=,args=", "-p", strconv.Itoa(os.Getpid()))
 			if err != nil {
 				t.Fatal(err)
 			}
 			s, ok := parsePsLine(strings.TrimSpace(out))
-			if !ok || s.PID != os.Getpid() || time.Since(s.Started) > time.Hour {
-				t.Fatalf("ps under %s printed %q, parsed as %+v, %v", locale, out, s, ok)
+			if age := time.Since(s.Started); !ok || s.PID != os.Getpid() || age < -time.Second || age > 10*time.Minute {
+				t.Fatalf("ps under %s=%s printed %q, parsed as %+v, %v", env[0], env[1], out, s, ok)
 			}
 		})
 	}
