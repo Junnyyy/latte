@@ -1,0 +1,23 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "di",
+        "--while",
+        "lattetestapp"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m until lattetestapp exits — custom flags -di (display, idle)",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -di -w <pid>"
+      ]
+    }
+  ]
+}

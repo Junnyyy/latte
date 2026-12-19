@@ -1,0 +1,22 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m",
+        "--while",
+        "lattetestapp"
+      ],
+      "stderr": [
+        "Several lattetestapp processes are running:",
+        "  <pid>  <fixture-bin>/lattetestapp",
+        "  <pid>  <fixture-bin>/lattetestapp",
+        "Run latte from inside the session you mean, or pass a PID, e.g. latte on --while <pid>.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--while",
+        "<pid>"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m until lattetestapp exits — Mac stays awake, screen can sleep",
+        "\u001b[2mClosing the lid can still sleep your Mac.\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -is -w <pid>"
+      ]
+    },
+    {
+      "argv": [
+        "status"
+      ],
+      "action": "target exits",
+      "stdout": [
+        "\u001b[1m☕\u001b[0m No caffeinate running",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

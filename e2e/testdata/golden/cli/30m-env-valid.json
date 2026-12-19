@@ -1,0 +1,22 @@
+{
+  "env": [
+    "LATTE_FLAGS=-dm u"
+  ],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m for 30m — custom flags -dimsu (display, idle, disk, system (AC), user active)",
+        "\u001b[2mClosing the lid can still sleep your Mac.\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -dimsu -t 1800"
+      ]
+    }
+  ]
+}

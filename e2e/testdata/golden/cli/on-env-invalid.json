@@ -1,0 +1,26 @@
+{
+  "env": [
+    "LATTE_FLAGS=-dxz"
+  ],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m — Mac and screen stay awake",
+        "\u001b[2mClosing the lid can still sleep your Mac.\u001b[0m",
+        ""
+      ],
+      "stderr": [
+        "latte: ignoring invalid characters in LATTE_FLAGS: x, z",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -dis"
+      ]
+    }
+  ]
+}

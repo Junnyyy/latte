@@ -1,0 +1,17 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "0m"
+      ],
+      "stderr": [
+        "Duration must be greater than zero",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

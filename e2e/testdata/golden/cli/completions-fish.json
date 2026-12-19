@@ -1,0 +1,43 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "--completions",
+        "fish"
+      ],
+      "stdout": [
+        "complete -c latte -n \"__fish_use_subcommand\" -l completions -r -f -a \"{sh'',bash'',fish'',zsh''}\" -d 'Generate a completion script for a specific shell.'",
+        "complete -c latte -n \"__fish_use_subcommand\" -l log-level -r -f -a \"{all'',trace'',debug'',info'',warning'',error'',fatal'',none''}\" -d 'Sets the minimum log level for a command.'",
+        "complete -c latte -n \"__fish_use_subcommand\" -s h -l help -d 'Show the help documentation for a command.'",
+        "complete -c latte -n \"__fish_use_subcommand\" -l wizard -d 'Start wizard mode for a command.'",
+        "complete -c latte -n \"__fish_use_subcommand\" -l version -d 'Show the version of the application.'",
+        "complete -c latte -n \"__fish_use_subcommand\" -f -a \"on\"",
+        "complete -c latte -n \"__fish_use_subcommand\" -f -a \"off\"",
+        "complete -c latte -n \"__fish_use_subcommand\" -f -a \"status\"",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l completions -r -f -a \"{sh'',bash'',fish'',zsh''}\" -d 'Generate a completion script for a specific shell.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l log-level -r -f -a \"{all'',trace'',debug'',info'',warning'',error'',fatal'',none''}\" -d 'Sets the minimum log level for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -s h -l help -d 'Show the help documentation for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l wizard -d 'Start wizard mode for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l version -d 'Show the version of the application.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -s d -l screen -d 'Keep the screen on too'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l flags -r -f -d 'Advanced: exact caffeinate flags, e.g. dims. Replaces the preset.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from on\" -l while -r -f -d 'Stay awake until this app or PID exits, e.g. claude, cursor, 4242'",
+        "complete -c latte -n \"__fish_seen_subcommand_from off\" -l completions -r -f -a \"{sh'',bash'',fish'',zsh''}\" -d 'Generate a completion script for a specific shell.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from off\" -l log-level -r -f -a \"{all'',trace'',debug'',info'',warning'',error'',fatal'',none''}\" -d 'Sets the minimum log level for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from off\" -s h -l help -d 'Show the help documentation for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from off\" -l wizard -d 'Start wizard mode for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from off\" -l version -d 'Show the version of the application.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from status\" -l completions -r -f -a \"{sh'',bash'',fish'',zsh''}\" -d 'Generate a completion script for a specific shell.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from status\" -l log-level -r -f -a \"{all'',trace'',debug'',info'',warning'',error'',fatal'',none''}\" -d 'Sets the minimum log level for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from status\" -s h -l help -d 'Show the help documentation for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from status\" -l wizard -d 'Start wizard mode for a command.'",
+        "complete -c latte -n \"__fish_seen_subcommand_from status\" -l version -d 'Show the version of the application.'",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

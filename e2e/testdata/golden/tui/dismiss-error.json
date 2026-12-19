@@ -1,0 +1,56 @@
+{
+  "env": [
+    "LATTE_E2E_FAIL_START=1"
+  ],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "o",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Failed to start: caffeinate exited as soon as it started",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "z",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

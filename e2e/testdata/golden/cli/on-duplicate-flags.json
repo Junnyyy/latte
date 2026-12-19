@@ -1,0 +1,22 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "d",
+        "--flags",
+        "i"
+      ],
+      "stderr": [
+        "Received unknown argument: '--flags'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

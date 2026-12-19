@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m",
+        "--flags",
+        "-"
+      ],
+      "stderr": [
+        "--flags needs at least one letter. Use any of d, i, m, s, u.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

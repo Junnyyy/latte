@@ -1,0 +1,15 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m No caffeinate running",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m",
+        "--while",
+        "<pid>"
+      ],
+      "stderr": [
+        "No process with PID <pid> is running.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

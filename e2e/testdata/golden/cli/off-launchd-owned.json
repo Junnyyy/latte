@@ -1,0 +1,17 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "off"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mCaffeinate stopped\u001b[0m (started by another app)",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

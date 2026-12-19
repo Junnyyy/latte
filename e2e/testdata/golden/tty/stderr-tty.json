@@ -1,0 +1,30 @@
+{
+  "env": [],
+  "stdin": "tty (stdout pipe, stderr tty)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

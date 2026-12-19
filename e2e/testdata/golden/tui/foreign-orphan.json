@@ -1,0 +1,42 @@
+{
+  "env": [],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Started by another app",
+        "   custom flags -i (idle)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "caffeinate -i"
+      ]
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Started by another app",
+        "   custom flags -i (idle)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "caffeinate -i"
+      ]
+    }
+  ]
+}

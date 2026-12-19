@@ -39,6 +39,22 @@ the checkout. `start` runs no `pkill`. Stop that session by its PID afterwards.
 A script outside the checkout resolves a different `effect` from the Bun cache
 and fails with `self.build is not a function`.
 
+## Go binary parity tests
+
+Run `LATTE_E2E_BIN=/absolute/path/to/latte go test -count=1 ./e2e` on macOS.
+The e2e tests put fake caffeinate, pgrep, and pkill first on PATH and deny
+execution of system caffeinate and pkill. They can run beside a real session.
+The verify skill drives the real caffeinate and still requires it to be idle.
+
+The macOS `/bin/ps` is setuid. `sandbox-exec` rejects it even with an
+`allow default` profile. The parity tests copy the real ps into the test
+directory without the setuid bit and ad-hoc sign it without system entitlements.
+That copy can read our process arguments and parent PIDs inside the profile.
+
+The Bun 0.4.1 parser accepts `on --screen=false` and `on --screen false`.
+A duration command rejects those forms. The captured results for both parsers
+are in `e2e/testdata/golden/cli/`.
+
 ## Session ownership
 
 latte spawns `caffeinate` with argv0 `latte/caffeinate` (`LATTE_ARGV0` in

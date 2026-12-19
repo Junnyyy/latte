@@ -1,0 +1,22 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "status"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mActive\u001b[0m — custom flags -i (idle)",
+        "   Started by: lattetestowner \u001b[2m(PID <pid>)\u001b[0m",
+        "   Running for: <dur>",
+        "   Duration: \u001b[2mindefinite\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "caffeinate -i"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "env": [],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "\u0003",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "env": [],
+  "stdin": "tty (stdout tty, stderr pipe)",
+  "steps": [
+    {
+      "argv": [
+        "30m"
+      ],
+      "action": "prompt",
+      "stdout": [
+        "\u001b[33m⚠\u001b[0m Caffeinate is already running (<dur>, indefinite)",
+        "Kill existing and start a new session (30m)? (y/n)"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -d"
+      ]
+    },
+    {
+      "action": "y",
+      "stdout": [
+        "\u001b[33m⚠\u001b[0m Caffeinate is already running (<dur>, indefinite)",
+        "Kill existing and start a new session (30m)? (y/n) y",
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m for 30m — Mac stays awake, screen can sleep",
+        "\u001b[2mClosing the lid can still sleep your Mac.\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -is -t 1800"
+      ]
+    }
+  ]
+}
