@@ -8,3 +8,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+
+  - package-ecosystem: gomod
+    directories:
+      - /
+      - /tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

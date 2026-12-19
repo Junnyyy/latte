@@ -23,7 +23,25 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - run: bun run typecheck
-      - run: bun test
-      - run: bun run build
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [[ -n "$unformatted" ]]; then
+            echo "Run gofmt -w on:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: ./scripts/build.sh latte
       - run: ./latte --version
+
+      - name: Parity tests against the built binary
+        run: LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e
+
+      - name: Verify the tool modules
+        working-directory: tools
+        run: go mod verify
+
+      - run: go tool -modfile=tools/go.mod govulncheck ./...
