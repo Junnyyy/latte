@@ -13,6 +13,7 @@ type initialState string
 const (
 	plain    initialState = "plain"
 	timed    initialState = "timed"
+	expiring initialState = "expiring"
 	watched  initialState = "watched"
 	custom   initialState = "custom"
 	appOwned initialState = "app-owned"
@@ -28,6 +29,8 @@ func (s *sandbox) setState(state initialState) {
 		s.seed(marker, "-is")
 	case timed:
 		s.seed(marker, "-is", "-t", "1800")
+	case expiring:
+		s.seed(marker, "-is", "-t", "2")
 	case watched:
 		pid, _ := s.target()
 		s.seed(marker, "-is", "-w", strconv.Itoa(pid))
@@ -83,6 +86,10 @@ func testCLI(t *testing.T, bin, shims string) {
 		{name: "status-default"},
 		{name: "status-extra", args: []string{"status", "extra"}, allow: frameworkErrorNewline},
 		{name: "on-preflight-error-keeps-session", args: []string{"on", "--while", "lattetestmissing"}, state: timed},
+		{name: "duration-while-spaces", args: []string{"30m", "--while", "lattetestmissing Two Words"}},
+		{name: "while-pid-bom", args: []string{"on", "--while", "\ufeff1"}},
+		{name: "on-env-bom", args: []string{"on"}, env: []string{"LATTE_FLAGS=d\ufeffi"}},
+		{name: "on-env-next-line", args: []string{"on"}, env: []string{"LATTE_FLAGS=d\u0085i"}},
 		{name: "while-name", args: []string{"on", "--while", "$target"}, setup: oneTarget},
 		{name: "while-pid", args: []string{"on", "--while", "$target"}, setup: targetPID},
 		{name: "while-equals", args: []string{"on", "--while=$target"}, setup: oneTarget},

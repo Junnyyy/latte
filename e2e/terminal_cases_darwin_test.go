@@ -119,6 +119,10 @@ func testTUI(t *testing.T, bin, shims string) {
 		}},
 		{name: "on-quit", initial: inactive, keys: []keyStep{key("o", active, awake)}},
 		{name: "inactive-off", initial: inactive, keys: []keyStep{key("x", inactive)}},
+		{name: "expires", state: expiring, initial: "Remaining:", keys: []keyStep{key("", inactive)}},
+		{name: "screen-toggle-inactive", initial: inactive, keys: []keyStep{
+			key("s", "[s] screen ●"), key("s", "[s] screen ○"), key("o", active, awake),
+		}},
 		{name: "timed", initial: inactive, keys: []keyStep{
 			key("t", "Duration:"), key("30m", "30m █"), key("\r", active, "Remaining:"),
 		}},

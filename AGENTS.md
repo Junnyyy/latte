@@ -92,8 +92,9 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 208 recorded scenarios of latte 0.4.1, the last Bun release,
-against a built binary: 183 CLI, 10 TTY, and 15 dashboard. Run it on macOS:
+`e2e/` replays 211 recorded scenarios of latte 0.4.1, the last Bun release,
+against a built binary: 183 CLI, 10 TTY, and 18 dashboard. Count them with
+`ls e2e/testdata/golden/{cli,tty,tui} | wc -l`. Run it on macOS:
 
 ```sh
 LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e
