@@ -373,3 +373,66 @@ func TestVersionHelpAndCompletions(t *testing.T) {
 		t.Errorf("completions after a subcommand = %q", r.stdout)
 	}
 }
+
+func TestBuiltinParsing(t *testing.T) {
+	rootHelp := run(&fakeSessions{}, cli.Env{}, "--help").stdout
+	onHelp := run(&fakeSessions{}, cli.Env{}, "on", "--help").stdout
+	bash := run(&fakeSessions{}, cli.Env{}, "--completions", "bash").stdout
+	const invalid = "Invalid subcommand for latte - use one of 'on', 'off', 'status'\n"
+	tests := []struct {
+		args   []string
+		stdout string
+		stderr string
+	}{
+		{[]string{"--help=1"}, rootHelp, ""},
+		{[]string{"--help", "on"}, rootHelp, ""},
+		{[]string{"--help", "on", "-h"}, onHelp, ""},
+		{[]string{"--help", "ON", "-h"}, rootHelp, ""},
+		{[]string{"--help=false", "--version=1"}, "0.4.1\n", ""},
+		{[]string{"--help", "--completions=bash"}, bash, ""},
+		{[]string{"--help", "--completions", "Bash"}, "", invalid},
+		{[]string{"--not-an-option", "--version"}, "", invalid},
+		{[]string{"on", "--flags", "-h"}, "", "Unknown flag letter \"h\" in --flags. Use any of d, i, m, s, u.\n"},
+		{[]string{"on", "--while", "--version"}, "", "--version isn't running. Open it first, or pass its PID.\n"},
+		{[]string{"on", "--", "--help"}, "", "Received unknown argument: '--help'\n"},
+		{[]string{"1ſ"}, "", invalid},
+	}
+	for _, tt := range tests {
+		f := &fakeSessions{}
+		r := run(f, cli.Env{}, tt.args...)
+		code := 0
+		if tt.stderr != "" {
+			code = 1
+		}
+		if r != (result{tt.stdout, tt.stderr, code}) || len(f.started) != 0 || f.killed {
+			t.Errorf("latte %q = %+v, sessions started=%d, killed=%v", tt.args, r, len(f.started), f.killed)
+		}
+	}
+}
+
+func TestSeparators(t *testing.T) {
+	tests := []struct {
+		args       []string
+		flags      string
+		wantStderr string
+	}{
+		{[]string{"--", "on"}, "-is", ""},
+		{[]string{"on", "--screen", "--"}, "-dis", ""},
+		{[]string{"on", "--flags", "di", "--"}, "-di", ""},
+		{[]string{"on", "--", "--"}, "-is", ""},
+		{[]string{"--", "on", "--", "--"}, "", "Received unknown argument: '--'\n"},
+		{[]string{"on", "--flags", "--"}, "", "Received unknown argument: '--flags'\n"},
+		{[]string{"ON", "extra"}, "", "Received unknown argument: 'ON'\n"},
+	}
+	for _, tt := range tests {
+		f := &fakeSessions{}
+		r := run(f, cli.Env{}, tt.args...)
+		if tt.flags != "" {
+			if r.code != 0 || r.stderr != "" || len(f.started) != 1 || f.started[0].Flags.String() != tt.flags {
+				t.Errorf("latte %q = %+v, started %+v, want flags %q", tt.args, r, f.started, tt.flags)
+			}
+		} else if r.code != 1 || r.stderr != tt.wantStderr || len(f.started) != 0 {
+			t.Errorf("latte %q = %+v, started %+v, want stderr %q", tt.args, r, f.started, tt.wantStderr)
+		}
+	}
+}
