@@ -47,8 +47,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 
 	sub := ""
-	if len(args) > 0 && slices.Contains(subcommands, args[0]) {
-		sub = args[0]
+	if len(args) > 0 && slices.Contains(subcommands, strings.ToLower(args[0])) {
+		sub = strings.ToLower(args[0])
 	}
 	if slices.Contains(args, "-h") || slices.Contains(args, "--help") {
 		c.print(help(sub, env.Version))
@@ -93,20 +93,47 @@ func unknownArgument(arg string) error {
 	return fmt.Errorf("Received unknown argument: '%s'", arg)
 }
 
-// parseOnArgs reads `latte on` options as 0.4.1's parser did: each option at
-// most once, a text option takes the next argument whatever it is, and the
-// first argument it can't place is the error.
+// boolWords are the values a boolean option takes after `=` or as the next argument.
+var boolWords = map[string]bool{
+	"true": true, "1": true, "y": true, "yes": true, "on": true,
+	"false": false, "0": false, "n": false, "no": false, "off": false,
+}
+
+// parseOnArgs reads `latte on` options as 0.4.1's parser did: names in any
+// case, each option at most once, `--name=value` only for a long name and a
+// non-empty value, a text option takes the next argument whatever it is,
+// --screen takes a following boolean word, and the first argument it can't
+// place is the error. 0.4.1 dropped the value of a mixed-case name; latte
+// now honors it.
 func parseOnArgs(args []string) (screen bool, flagsArg, watch *string, err error) {
 	screenSet := false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		name, value, hasValue := strings.Cut(arg, "=")
-		switch {
-		case (arg == "-d" || arg == "--screen" || name == "--screen" && (value == "true" || value == "false")) && !screenSet:
-			screenSet, screen = true, !hasValue || value == "true"
-		case (name == "--flags" || name == "--while") && !(hasValue && value == ""):
+		if !strings.HasPrefix(name, "--") || value == "" {
+			name, value, hasValue = arg, "", false
+		}
+		switch strings.ToLower(name) {
+		case "-d", "--screen":
+			if screenSet {
+				return false, nil, nil, unknownArgument(arg)
+			}
+			screenSet, screen = true, true
+			if hasValue {
+				v, ok := boolWords[value]
+				if !ok {
+					return false, nil, nil, unknownArgument(value)
+				}
+				screen = v
+			} else if i+1 < len(args) {
+				if v, ok := boolWords[args[i+1]]; ok {
+					screen = v
+					i++
+				}
+			}
+		case "--flags", "--while":
 			dst := &flagsArg
-			if name == "--while" {
+			if strings.EqualFold(name, "--while") {
 				dst = &watch
 			}
 			if *dst != nil {
