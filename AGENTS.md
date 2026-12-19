@@ -275,6 +275,11 @@ toolchain, no setup action, and no latte binary, so no build code runs while
 it holds those permissions. Keep it that way. `build` runs the toolchain, with
 `contents: read` and no persisted git credentials.
 
+`publish` downloads the artifact to `$RUNNER_TEMP/release`, outside its
+checkout, and `release.sh` reads it through `RELEASE_DIR`. The artifact holds
+whatever `build` uploaded, so extracting it into the checkout would let a
+tampered `build` replace `scripts/release.sh` before `publish` runs it.
+
 `publish` takes only the binaries and `SHA256SUMS` from `build`. It derives
 the version from its own checkout and the bump input, and it writes `VERSION`
 itself. A tampered `VERSION` from `build` cannot reach the commit. The checksum

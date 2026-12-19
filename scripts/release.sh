@@ -9,6 +9,8 @@ fi
 COMMAND="${1:-}"
 BUMP="${2:-}"
 BINARIES=(latte-darwin-arm64 latte-darwin-x64)
+# verify and publish read the build artifact from here, outside the checkout.
+RELEASE_DIR="${RELEASE_DIR:-.}"
 
 if ! { [[ "$COMMAND" == verify && -z "$BUMP" ]] ||
   { [[ "$COMMAND" =~ ^(build|publish)$ ]] && [[ "$BUMP" =~ ^(patch|minor|major)$ ]]; }; }; then
@@ -86,12 +88,12 @@ build() {
 
 verify() {
   for BINARY in "${BINARIES[@]}"; do
-    if ! grep -qE "^[0-9a-f]{64}  ${BINARY}\$" SHA256SUMS; then
+    if ! grep -qE "^[0-9a-f]{64}  ${BINARY}\$" "$RELEASE_DIR/SHA256SUMS"; then
       echo "Error: SHA256SUMS has no checksum for $BINARY. Release aborted." >&2
       exit 1
     fi
   done
-  if ! shasum -a 256 -c SHA256SUMS; then
+  if ! (cd "$RELEASE_DIR" && shasum -a 256 -c SHA256SUMS); then
     echo "Error: release binaries do not match SHA256SUMS. Release aborted." >&2
     exit 1
   fi
@@ -114,7 +116,8 @@ publish() {
   git push origin "$TAG"
 
   echo "Creating GitHub release ${TAG}..."
-  gh release create "$TAG" --title "$TAG" --generate-notes "${BINARIES[@]}" SHA256SUMS
+  gh release create "$TAG" --title "$TAG" --generate-notes \
+    "${BINARIES[@]/#/$RELEASE_DIR/}" "$RELEASE_DIR/SHA256SUMS"
 
   echo "Released ${TAG}"
 }
