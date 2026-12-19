@@ -70,6 +70,8 @@ func TestFromEnv(t *testing.T) {
 		{" --d ", "-d", nil},
 		{"", "", nil},
 		{"-dxz", "-d", []rune{'x', 'z'}},
+		{"d\ufeff\u3000i", "-di", nil},
+		{"d\u0085i", "-di", []rune{'\u0085'}},
 	}
 	for _, tt := range tests {
 		got, ignored := flags.FromEnv(tt.in)

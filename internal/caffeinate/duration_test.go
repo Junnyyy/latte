@@ -23,6 +23,11 @@ func TestParseDuration(t *testing.T) {
 		{"-5m", 0, `Invalid duration "-5m". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`},
 		{"", 0, "Duration cannot be empty"},
 		{"0m", 0, "Duration must be greater than zero"},
+		{"\ufeff5\u3000m", 5 * time.Minute, ""},
+		{"1\u017f", 0, `Invalid duration "1` + "\u017f" + `". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`},
+		{"5\u0085m", 0, `Invalid duration "5` + "\u0085" + `m". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`},
+		{"5mm", 0, `Invalid duration "5mm". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`},
+		{"1a2m", 0, `Invalid duration "1a2m". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`},
 	}
 	for _, tt := range tests {
 		got, err := caffeinate.ParseDuration(tt.in)

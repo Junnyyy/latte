@@ -3,7 +3,8 @@ package flags
 
 import (
 	"strings"
-	"unicode"
+
+	"github.com/Junnyyy/latte/internal/jstext"
 )
 
 // Flag is one caffeinate assertion flag. The bits run in letter order, so
@@ -111,7 +112,7 @@ func Parse(s string) (Set, bool) {
 // Any other unknown character is returned in ignored, in order.
 func FromEnv(v string) (set Set, ignored []rune) {
 	for _, r := range v {
-		if r == '-' || unicode.IsSpace(r) {
+		if r == '-' || jstext.IsSpace(r) {
 			continue
 		}
 		if f, ok := FromLetter(r); ok {

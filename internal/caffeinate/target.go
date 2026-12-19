@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Junnyyy/latte/internal/jstext"
 )
 
 // Target is a process a session stays awake for. Name is for people, e.g. "Claude Code".
@@ -107,7 +109,7 @@ func ResolveTarget(query string, procs []Process, self int) (Target, error) {
 	}
 	toTarget := func(p Process) Target { return Target{PID: p.PID, Name: NameOf(p.Exe)} }
 
-	trimmed := strings.TrimSpace(query)
+	trimmed := jstext.TrimSpace(query)
 	if trimmed == "" {
 		return Target{}, errors.New("--while needs an app name or PID, e.g. claude, cursor, 4242.")
 	}

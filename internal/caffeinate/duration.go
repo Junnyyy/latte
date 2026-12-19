@@ -3,34 +3,41 @@ package caffeinate
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Junnyyy/latte/internal/jstext"
 )
 
-var durationPattern = regexp.MustCompile(`(?i)^(\d+)\s*(s|m|h)$`)
+var units = map[byte]time.Duration{'s': time.Second, 'm': time.Minute, 'h': time.Hour}
 
-// ParseDuration reads a duration such as "30m", "2h", or "90s".
+// ParseDuration reads a duration such as "30m", "2h", or "90s", as 0.4.1's
+// /^(\d+)\s*(s|m|h)$/i did after trim(): ASCII digits, optional JavaScript
+// whitespace, and one ASCII unit letter in either case.
 // Its errors are messages for people.
 func ParseDuration(s string) (time.Duration, error) {
-	trimmed := strings.TrimSpace(s)
+	trimmed := jstext.TrimSpace(s)
 	if trimmed == "" {
 		return 0, errors.New("Duration cannot be empty")
 	}
-	m := durationPattern.FindStringSubmatch(trimmed)
 	invalid := errors.New(`Invalid duration "` + s + `". Use a number followed by s, m, or h (e.g. 30m, 2h, 90s)`)
-	if m == nil {
+	digits := strings.TrimRightFunc(trimmed, func(r rune) bool { return r < '0' || r > '9' })
+	suffix := strings.TrimLeftFunc(trimmed[len(digits):], jstext.IsSpace)
+	if len(suffix) != 1 || strings.ContainsFunc(digits, func(r rune) bool { return r < '0' || r > '9' }) {
 		return 0, invalid
 	}
-	n, err := strconv.ParseInt(m[1], 10, 64)
+	unit, ok := units[suffix[0]|0x20]
+	if digits == "" || !ok {
+		return 0, invalid
+	}
+	n, err := strconv.ParseInt(digits, 10, 64)
 	if err != nil {
 		return 0, invalid
 	}
 	if n <= 0 {
 		return 0, errors.New("Duration must be greater than zero")
 	}
-	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour}[strings.ToLower(m[2])]
 	if n > int64(time.Duration(1<<63-1)/unit) {
 		return 0, invalid
 	}

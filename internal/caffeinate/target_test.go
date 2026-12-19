@@ -62,6 +62,7 @@ func TestResolveTarget(t *testing.T) {
 		{"claude-desktop picks the desktop app", "claude-desktop", latteInSession, caffeinate.Target{PID: 51616, Name: "Claude"}},
 		{"cursor ignores its helpers", "cursor", latteInTerminal, caffeinate.Target{PID: 60100, Name: "Cursor"}},
 		{"app names ignore case", "Cursor", latteInTerminal, caffeinate.Target{PID: 60100, Name: "Cursor"}},
+		{"a PID trims JavaScript whitespace", "\ufeff60100\u3000", latteInTerminal, caffeinate.Target{PID: 60100, Name: "Cursor"}},
 		{"a match under another match collapses to the top one", "zed", latteInTerminal, caffeinate.Target{PID: 70000, Name: "Zed"}},
 		{"latte never watches itself", "latte", latteInTerminal, caffeinate.Target{PID: 58800, Name: "latte"}},
 	}
