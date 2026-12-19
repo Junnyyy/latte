@@ -63,6 +63,10 @@ func fixtureBin(t *testing.T) string {
 	if out, err := exec.Command("/usr/bin/codesign", "--force", "--sign", "-", psPath).CombinedOutput(); err != nil {
 		t.Fatalf("sign sandbox ps: %v: %s", err, out)
 	}
+	if out, err := exec.Command(psPath, "-o", "pid=", "-p", strconv.Itoa(os.Getpid())).CombinedOutput(); err != nil {
+		archs, _ := exec.Command("/usr/bin/lipo", "-archs", psPath).CombinedOutput()
+		t.Fatalf("the re-signed ps copy does not run: %v: %q (architectures: %s)", err, out, strings.TrimSpace(string(archs)))
+	}
 	return bin
 }
 
