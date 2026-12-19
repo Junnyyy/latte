@@ -172,6 +172,11 @@ func testTUI(t *testing.T, bin, shims string) {
 			key("f", "[enter] apply"), key("\x04", "[d] display ●"), key("\x1bm", "[m] disk ●"),
 			{keys: "\x1b", want: []string{quit}, gone: "[enter] apply"},
 		}, exit: "\x11"},
+		{name: "kitty-and-linux-keys", initial: inactive, keys: []keyStep{
+			key("t", "Duration:"), key("\x1b[[A", "Duration:"),
+			{keys: "3", want: []string{"3 █"}, gone: "A3"},
+			key("\x1b[109u", "3m █"), key("\x1b[13u", active), key("\x1b[99;5u", active),
+		}, exit: "\x1b[113u"},
 	}
 
 	for _, c := range cases {
