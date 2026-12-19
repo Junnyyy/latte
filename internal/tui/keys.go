@@ -43,6 +43,10 @@ func decode(b []byte) []key {
 			keys = append(keys, key{kind: csiKind(b[:min(n+1, len(b))])})
 			b = b[min(n+1, len(b)):]
 			continue
+		case c == 0x1b && len(b) > 3 && b[1] == 0x1b && (b[2] == '[' || b[2] == 'O'):
+			// Ink read ESC before an escape sequence as Option held with that key.
+			b = b[1:]
+			continue
 		case c == 0x1b && len(b) > 1 && b[1] != 0x1b:
 			k, size := optionKey(b[1:])
 			keys = append(keys, k)

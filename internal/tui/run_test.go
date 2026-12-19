@@ -32,6 +32,8 @@ func TestDecode(t *testing.T) {
 		{"\x1b[A", []key{{kind: keyOther}}},
 		{"\x1b[1;5C", []key{{kind: keyOther}}},
 		{"\x1bOP", []key{{kind: keyOther}}},
+		{"\x1b\x1b[3~", []key{{kind: keyBackspace}}},
+		{"\x1b\x1b", []key{{kind: keyEscape}, {kind: keyEscape}}},
 		{"\x1bo", []key{{kind: keyRune, r: 'o'}}},
 		{"\x1bM", []key{{kind: keyRune, r: 'M'}}},
 		{"\x1b.", []key{{kind: keyRune, r: '.'}}},

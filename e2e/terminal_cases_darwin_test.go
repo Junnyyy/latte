@@ -132,6 +132,7 @@ func testTUI(t *testing.T, bin, shims string) {
 		{name: "timed-erase-keys", initial: inactive, keys: []keyStep{
 			key("t", "Duration:"), key("30x", "30x █"), key("\x1b[3~", "30 █"), key("m", "30m █"),
 			key("\x1b\x7f", "30 █"), key("\x1b[3;5~", "3 █"),
+			key("0x", "30x █"), key("\x1b\x1b[3~", "30 █"),
 			{keys: "\x1b", want: []string{quit}, gone: "Duration:"},
 		}},
 		{name: "while", initial: inactive, watch: true, keys: []keyStep{

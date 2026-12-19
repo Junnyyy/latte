@@ -105,6 +105,36 @@
       "caffeinate": []
     },
     {
+      "action": "0x",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Duration: 30x █",
+        " e.g. 30m, 2h, 90s",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "\u001b\u001b[3~",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Duration: 30 █",
+        " e.g. 30m, 2h, 90s",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
       "action": "\u001b",
       "screen": [
         " ☕ latte",
