@@ -92,8 +92,8 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 162 recorded scenarios of latte 0.4.1, the last Bun release,
-against a built binary: 139 CLI, 8 TTY prompt, and 15 dashboard. Run it on macOS:
+`e2e/` replays 164 recorded scenarios of latte 0.4.1, the last Bun release,
+against a built binary: 139 CLI, 10 TTY, and 15 dashboard. Run it on macOS:
 
 ```sh
 LATTE_E2E_BIN="$PWD/latte" go test -count=1 ./e2e
@@ -112,6 +112,10 @@ Goldens live in `e2e/testdata/golden/`. Only the 0.4.1 binary may rewrite them,
 with `LATTE_E2E_UPDATE=1`. `e2e/README.md` has its SHA-256. The suite allows
 only the differences listed in `.audit/go-migration/design.md`. Any other diff
 is a bug in the Go build.
+
+Dashboard goldens compare screen text, so they can't see color. The two
+`dashboard-styles-*` TTY cases record which SGR codes the dashboard writes.
+Add a field like their `styles` when a behavior lives in escape codes.
 
 0.4.1 parsed `latte on` with @effect/cli, and latte keeps that grammar:
 
@@ -181,9 +185,13 @@ cursor, redraws the frame in place, and leaves the last frame on exit.
 spans that share a style form one SGR run. Between spans it turns off,
 innermost first, each style the next span lacks, then turns on what it adds.
 With `TERM=xterm-256color`, a PTY drive of 0.4.1 and of the Go build through
-`t`, `w`, `f`, Esc, and `q` produced byte-identical output. Color follows Ink's
-rules from `TERM`, `COLORTERM`, `TERM_PROGRAM`, `FORCE_COLOR`, and `CI`. Without
-`TERM`, as in an agent shell, it prints no color.
+`t`, `w`, `f`, Esc, and `q` produced byte-identical output.
+
+`colorEnabled` in `internal/tui/run.go` ports the supports-color that chalk
+5.6.2 vendors. Chalk asks about stdout, not stderr, so `latte | cat` draws the
+dashboard without color though stderr is a terminal. `FORCE_COLOR` overrides
+that. Without `TERM`, as in an agent shell, latte prints no color. The source
+is `vendor/supports-color/index.js` in the chalk 5.6.2 package.
 
 A PTY driver must keep reading output while it waits. The dashboard redraws
 the whole frame on every key and every status tick. If nothing reads the PTY,
