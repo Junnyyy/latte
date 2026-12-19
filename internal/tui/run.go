@@ -122,23 +122,31 @@ func Run(ctx context.Context, o Options) int {
 		}
 	}
 	close(done)
+	if signalled := awaitInFlight(&mutating, signals); signalled != 0 {
+		code = signalled
+	}
+	cleanup()
+	return code
+}
+
+// awaitInFlight waits for a start or stop already running. It returns early,
+// with 128 plus the signal number, when a signal other than SIGWINCH arrives.
+func awaitInFlight(mutating *sync.WaitGroup, signals <-chan os.Signal) int {
 	finished := make(chan struct{})
 	go func() {
 		mutating.Wait()
 		close(finished)
 	}()
-	for waiting := true; waiting; {
+	for {
 		select {
 		case <-finished:
-			waiting = false
+			return 0
 		case sig := <-signals:
 			if sig != syscall.SIGWINCH {
-				code, waiting = 128+int(sig.(syscall.Signal)), false
+				return 128 + int(sig.(syscall.Signal))
 			}
 		}
 	}
-	cleanup()
-	return code
 }
 
 func execute(ctx context.Context, o Options, e any) any {
@@ -234,14 +242,14 @@ func displayWidth(s string) int {
 	w := 0
 	for _, r := range s {
 		w++
-		if wide(r) {
+		if eastAsianWide(r) {
 			w++
 		}
 	}
 	return w
 }
 
-func wide(r rune) bool {
+func eastAsianWide(r rune) bool {
 	return r == '☕' || r >= 0x1100 && (r <= 0x115f ||
 		r >= 0x2e80 && r <= 0xa4cf || r >= 0xac00 && r <= 0xd7a3 || r >= 0xf900 && r <= 0xfaff ||
 		r >= 0xfe30 && r <= 0xfe4f || r >= 0xff00 && r <= 0xff60 || r >= 0xffe0 && r <= 0xffe6 ||

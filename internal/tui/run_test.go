@@ -80,7 +80,7 @@ func TestRendererRedrawsInPlaceLikeInk(t *testing.T) {
 	}
 
 	r.draw("next")
-	want := "\x1b[?2026h" + strings.Repeat("\x1b[2K\x1b[1A", 5) + "\x1b[2K\x1b[G" + "next\n\x1b[?2026l"
+	want := "\x1b[?2026h" + strings.Repeat("\x1b[2K\x1b[1A", strings.Count(first, "\n")+1) + "\x1b[2K\x1b[G" + "next\n\x1b[?2026l"
 	if out.String() != want {
 		t.Errorf("redraw = %q, want %q", out.String(), want)
 	}

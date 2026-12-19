@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -213,16 +214,16 @@ func TestColors(t *testing.T) {
 	m := newModel(session(owned(caffeinate.Owner{Kind: caffeinate.OwnerApp, PID: 76221, Name: "T3 Code (Beta)"}), withFlags("-i"),
 		watchingT(caffeinate.Target{PID: 76221, Name: "T3 Code (Beta)"}), startedAt(testNow.Add(-(7*time.Minute+5*time.Second)))),
 		flags.Awake.Flags, func() time.Time { return testNow })
-	want := " \x1b[1m☕ latte\x1b[22m\n\n" +
-		" \x1b[32m● Active — preventing sleep\x1b[39m\n" +
-		" \x1b[33m  Started by T3 Code (Beta) \x1b[2m(PID 76221)\x1b[22m\x1b[39m\n" +
-		"   custom flags -i (idle)\n" +
-		"   Running for 7m 5s\n" +
-		"   Until T3 Code (Beta) exits \x1b[2m(PID 76221)\x1b[22m\n\n" +
-		" \x1b[1m\x1b[36m[o]\x1b[39m\x1b[22m\x1b[2m on\x1b[22m  \x1b[1m\x1b[36m[x]\x1b[39m\x1b[22m\x1b[2m off\x1b[22m  " +
-		"\x1b[1m\x1b[36m[t]\x1b[39m\x1b[22m\x1b[2m timed\x1b[22m  \x1b[1m\x1b[36m[w]\x1b[39m\x1b[22m\x1b[2m while\x1b[22m  " +
-		"\x1b[1m\x1b[36m[s]\x1b[39m\x1b[22m\x1b[2m screen ○\x1b[22m  \x1b[1m\x1b[36m[f]\x1b[39m\x1b[22m\x1b[2m advanced\x1b[22m  " +
-		"\x1b[1m\x1b[36m[q]\x1b[39m\x1b[22m\x1b[2m quit\x1b[22m"
+	raw, err := os.ReadFile("testdata/ink-frame-0.4.1.raw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame, ok := strings.CutPrefix(string(raw), "\x1b[?2026h\x1b[?25l")
+	frame, ok2 := strings.CutSuffix(frame, "\r\n\x1b[?2026l\x1b[?25h\x1b[?25h")
+	if !ok || !ok2 {
+		t.Fatalf("testdata/ink-frame-0.4.1.raw is not one Ink frame: %q", raw)
+	}
+	want := strings.ReplaceAll(frame, "\r\n", "\n")
 	if got := render(view(m), true); got != want {
 		t.Errorf("colored frame:\n%q\nwant\n%q", got, want)
 	}
