@@ -194,3 +194,11 @@ func TestRunDrawsOnOutAndFinishesAStartBeforeQuitting(t *testing.T) {
 		t.Errorf("no inactive frame in %q", o)
 	}
 }
+
+func TestRunQuitsWhenInputEnds(t *testing.T) {
+	var out bytes.Buffer
+	code := Run(context.Background(), Options{In: strings.NewReader(""), Out: &out, Sessions: &recordingSessions{}, Defaults: flags.Awake.Flags})
+	if code != 0 || !strings.HasSuffix(out.String(), "\x1b[?25h\x1b[?25h") {
+		t.Errorf("Run = %d, %q", code, out.String())
+	}
+}

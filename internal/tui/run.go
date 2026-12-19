@@ -72,6 +72,7 @@ func Run(ctx context.Context, o Options) int {
 				send(k)
 			}
 			if err != nil {
+				send(closedMsg{})
 				return
 			}
 		}

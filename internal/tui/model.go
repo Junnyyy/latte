@@ -80,6 +80,7 @@ type (
 		err     error
 	}
 	stoppedMsg  struct{}
+	closedMsg   struct{} // the keyboard input ended
 	detectedMsg struct { // a status poll
 		version int
 		session *caffeinate.Session
@@ -121,6 +122,8 @@ func (m *model) update(msg any) []any {
 	switch msg := msg.(type) {
 	case key:
 		effects = m.press(msg)
+	case closedMsg:
+		m.quit = true
 	case tickMsg:
 		if m.running == nil && m.session != nil {
 			effects = append(effects, detectEffect{m.version})
