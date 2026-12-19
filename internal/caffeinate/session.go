@@ -89,7 +89,7 @@ type psSession struct {
 }
 
 var (
-	psLine      = regexp.MustCompile(`^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d+)\s+(\S+)(.*)$`)
+	psLine      = regexp.MustCompile(`^\s*(?P<pid>\d+)\s+(?P<ppid>\d+)\s+(?P<lstart>\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d+)\s+(?P<comm>\S+)(?P<args>.*)$`)
 	psFlags     = regexp.MustCompile(`^\s+(-[dimsu]+)`)
 	psTimeout   = regexp.MustCompile(`-t\s+(\d+)`)
 	psWatch     = regexp.MustCompile(`-w\s+(\d+)`)
@@ -101,17 +101,17 @@ func parsePsLine(line string) (psSession, bool) {
 	if m == nil {
 		return psSession{}, false
 	}
-	pid, _ := strconv.Atoi(m[1])
-	ppid, _ := strconv.Atoi(m[2])
-	started, err := time.ParseInLocation(lstartShape, strings.Join(strings.Fields(m[3]), " "), time.UTC)
+	pid, _ := strconv.Atoi(m[psLine.SubexpIndex("pid")])
+	ppid, _ := strconv.Atoi(m[psLine.SubexpIndex("ppid")])
+	started, err := time.ParseInLocation(lstartShape, strings.Join(strings.Fields(m[psLine.SubexpIndex("lstart")]), " "), time.UTC)
 	if err != nil {
 		return psSession{}, false
 	}
-	rest := m[5]
+	rest := m[psLine.SubexpIndex("args")]
 	s := psSession{
 		Session: Session{PID: pid, Started: started},
 		ppid:    ppid,
-		ours:    m[4] == Argv0,
+		ours:    m[psLine.SubexpIndex("comm")] == Argv0,
 	}
 	if f := psFlags.FindStringSubmatch(rest); f != nil {
 		s.Flags = f[1]
