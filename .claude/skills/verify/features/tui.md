@@ -1,6 +1,6 @@
 # Interactive TUI
 
-Running `latte` in a terminal opens an Ink dashboard. It shows live status, refreshes every second, and takes single-key commands to start, stop, time, wait for an app, keep the screen on, and pick exact flags.
+Running `latte` in a terminal opens a dashboard. It shows live status, refreshes every second, and takes single-key commands to start, stop, time, wait for an app, keep the screen on, and pick exact flags.
 
 ## Sub-features
 
