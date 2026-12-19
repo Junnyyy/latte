@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -213,6 +215,59 @@ func TestRunDrawsOnOutAndFinishesAStartBeforeQuitting(t *testing.T) {
 	}
 	if !strings.Contains(o, "Inactive") {
 		t.Errorf("no inactive frame in %q", o)
+	}
+}
+
+// blockedKill holds Kill until the test allows it, so a signal arrives while
+// the session is between stopped and restarted.
+type blockedKill struct {
+	*recordingSessions
+	killing, allow, started chan struct{}
+}
+
+func (s *blockedKill) Kill(context.Context) error {
+	close(s.killing)
+	<-s.allow
+	return nil
+}
+
+func (s *blockedKill) Start(context.Context, caffeinate.Spec) (*caffeinate.Session, error) {
+	close(s.started)
+	return &caffeinate.Session{Flags: "-dis", Started: time.Now()}, nil
+}
+
+func TestRunFinishesARestartBeforeExitingOnASignal(t *testing.T) {
+	for _, sig := range []syscall.Signal{syscall.SIGHUP, syscall.SIGTERM} {
+		t.Run(sig.String(), func(t *testing.T) {
+			keys, typing := io.Pipe()
+			defer typing.Close()
+			s := &blockedKill{&recordingSessions{}, make(chan struct{}), make(chan struct{}), make(chan struct{})}
+			exit := make(chan int, 1)
+			initial := &caffeinate.Session{PID: 42, Flags: "-is", Owner: caffeinate.Owner{Kind: caffeinate.OwnerLatte}, Started: time.Now()}
+			go func() {
+				exit <- Run(context.Background(), Options{In: keys, Out: io.Discard, Sessions: s, Initial: initial, Defaults: flags.Awake.Flags})
+			}()
+			typing.Write([]byte("s"))
+			<-s.killing
+			check := func(err error) {
+				if err != nil {
+					close(s.allow)
+					t.Fatal(err)
+				}
+			}
+			check(syscall.Kill(os.Getpid(), sig))
+			select {
+			case code := <-exit:
+				close(s.allow)
+				t.Fatalf("Run returned %d on %s with the session stopped and not restarted", code, sig)
+			case <-time.After(150 * time.Millisecond):
+			}
+			close(s.allow)
+			<-s.started
+			if code := <-exit; code != 128+int(sig) {
+				t.Errorf("exit code %d, want %d", code, 128+int(sig))
+			}
+		})
 	}
 }
 

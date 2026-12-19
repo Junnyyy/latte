@@ -100,8 +100,9 @@ func Run(ctx context.Context, o Options) int {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 
+	code := 0
 	r.draw(render(view(m), color))
-	for !m.quit {
+	for !m.quit && code == 0 {
 		select {
 		case msg := <-events:
 			dispatch(m.update(msg))
@@ -109,18 +110,19 @@ func Run(ctx context.Context, o Options) int {
 			dispatch(m.update(tickMsg{}))
 		case sig := <-signals:
 			if sig != syscall.SIGWINCH {
-				close(done)
-				cleanup()
-				return 128 + int(sig.(syscall.Signal))
+				code = 128 + int(sig.(syscall.Signal))
+				continue
 			}
 			r.resize()
 		}
 		r.draw(render(view(m), color))
 	}
+	// A start or stop in flight finishes first, so latte never exits with a
+	// session stopped and not yet restarted.
 	close(done)
 	mutating.Wait()
 	cleanup()
-	return 0
+	return code
 }
 
 func execute(ctx context.Context, o Options, e any) any {
