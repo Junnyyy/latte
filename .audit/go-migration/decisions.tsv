@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-19T02:41:56Z	frame	no Go module dependencies at all	lowest supply-chain risk; stdlib ioctl covers raw mode	prototype in scratchpad/proto: raw read \x03 and ESC[A under expect	zero-dep path proven
+2026-12-19T02:41:56Z	frame	keep running ps/pgrep/pkill by bare name	same parsing as 0.4.1 and verify shims keep working; Go startup already removes Bun's cost	.audit/go-migration/design.md	open: confirm with benchmark
+2026-12-19T02:41:56Z	harness	parity harness uses a fake caffeinate and sandboxed pgrep/pkill shims	foreign caffeinate 83996 (T3 Code, -i -w 76221) must never be killed	ps -p 83996	open
+2026-12-19T02:41:56Z	design	sketched layout and data shapes; chose one owner per state in a single TUI goroutine	flag set as a bitmask and session as one struct remove the TS optional-field branches	.audit/go-migration/design.md	open: independent review

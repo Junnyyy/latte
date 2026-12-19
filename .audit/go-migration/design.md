@@ -1,0 +1,142 @@
+# latte in Go: design sketch
+
+Goal: rebuild latte in Go with the same user-visible behavior, faster, with the
+lowest supply-chain risk we can reach, using current Go practice. The old TS
+code is a behavior reference only. Its structure (Effect services, layers,
+React components) is not carried over.
+
+## Dependency stance
+
+- The module requires nothing. `go.mod` has no `require` line, and
+  `go list -m all` prints only `github.com/Junnyyy/latte`.
+- Terminal raw mode uses `syscall.Syscall(SYS_IOCTL, fd, TIOCGETA|TIOCSETA, &termios)`.
+  A prototype proved it on macOS 27 with Go 1.27.5: Ctrl-C arrives as `0x03`
+  and arrow keys as `ESC [ A`. This replaces `golang.org/x/term`.
+- No CLI framework. Hand parsing reproduces @effect/cli's observable grammar,
+  recorded in the parity goldens.
+- Dev tools (govulncheck) live in a separate `tools/go.mod`, so they never
+  enter the shipped module graph.
+- latte still runs `ps`, `pgrep`, and `pkill` by bare name with `LC_ALL=C`.
+  This keeps parsing identical to 0.4.1 and keeps the verify skill's PATH
+  shims working. Go's startup removes most of Bun's cost on its own.
+
+## Layout
+
+```
+main.go                     package main: //go:embed VERSION, os.Exit(cli.Run(...))
+VERSION                     "0.4.1\n", bumped by scripts/release.sh
+go.mod                      module github.com/Junnyyy/latte, go 1.27, no requires
+internal/flags/             caffeinate flag letters, presets, descriptions
+internal/caffeinate/        session model, ps parsing, detect/start/kill, watch targets, durations
+internal/term/              isatty, raw mode, (tests: pty)
+internal/cli/               argv grammar, on/off/status/duration commands, y/n prompt, help, completions
+internal/tui/               dashboard: state machine, queue, view, input decoder, inline renderer
+e2e/                        parity harness: fake caffeinate, pgrep/pkill shims, pty driver, goldens
+tools/go.mod                govulncheck, pinned by go.sum
+```
+
+## Data shapes
+
+```go
+// internal/flags
+type Flag uint8                  // one bit per letter, in letter order d,i,m,s,u
+const (Display Flag = 1 << iota; Idle; Disk; System; User)
+type Set uint8                   // bitmask; iteration in bit order gives sorted letters
+func Parse(s string) (Set, bool) // strips one leading '-', false on any unknown letter
+func (s Set) String() string     // "-dis", "" when empty
+func (s Set) Has(Flag) bool
+func (s Set) Toggle(Flag) Set
+func FromEnv(v string) (Set, []rune) // LATTE_FLAGS: drop '-' and whitespace, return ignored runes
+func Describe(flagString string) string
+var Awake, Screen = Preset{...}   // {Flags Set, Summary string}
+const LidNote = "Closing the lid can still sleep your Mac."
+
+// internal/caffeinate
+type Target struct{ PID int; Name string }       // a process a session waits for
+type OwnerKind uint8                             // OwnerLatte, OwnerApp, OwnerUnknown
+type Owner struct{ Kind OwnerKind; PID int; Name string } // PID/Name only for OwnerApp
+func (o Owner) DisplayName() (string, bool)      // "", false for latte; "another app" for unknown
+type Session struct {
+    PID     int
+    Flags   string        // as caffeinate got it, e.g. "-is"; may hold letters latte doesn't know
+    Started time.Time     // from ps lstart, second precision
+    Timeout time.Duration // 0 = no -t
+    Watching *Target      // nil = no -w
+    Owner   Owner
+}
+func (s Session) Elapsed(now time.Time) time.Duration   // floor to seconds, >= 0
+func (s Session) Remaining(now time.Time) (time.Duration, bool)
+type Spec struct{ Flags flags.Set; Timeout time.Duration; Watch *Target }
+type Process struct{ PID, PPID int; Exe string }
+
+func Detect(ctx) (*Session, error)               // nil, nil when none; prefers argv0 latte/caffeinate
+func Start(ctx, Spec) (*Session, error)          // spawn argv0 "latte/caffeinate", Setsid, reap with Wait in a goroutine
+func Kill(ctx) error                             // ErrNotRunning when pkill finds none
+func Processes(ctx) ([]Process, error)
+func ResolveTarget(query string, procs []Process, self int) (Target, error) // pure; *TargetError
+func NameOf(exe string) string
+func ParseDuration(s string) (time.Duration, error) // *DurationError
+func FormatDuration(time.Duration) string
+func DescribeEnd(timeout time.Duration, watching *Target) (string, bool)
+```
+
+Parsing (`ps` line, `ps` table, durations, targets) is pure and unit tested.
+The shell that runs commands is thin.
+
+## CLI
+
+`cli.Run(args []string, env Env) int` where Env holds stdin/stdout/stderr, the
+TTY answers, `LATTE_FLAGS`, and the version. Each command returns an exit code.
+Error kinds that print without the `Error: ` prefix (duration, target,
+selection, usage) are one error type; everything else gets the prefix, as in
+0.4.1.
+
+Grammar (matches 0.4.1, see goldens):
+
+- `latte` → TUI when stderr is a TTY, else `status`.
+- `latte <n>(s|m|h) [opts]` → timed start; raw option loop from `parseStartArgs`.
+- `latte on [-d|--screen] [--flags X] [--while X]`, `latte off`, `latte status`.
+- `--version`, `-h`/`--help`, `--completions bash|zsh|fish|sh`.
+- Unknown subcommand, unknown option, missing value: same messages as 0.4.1, exit 1.
+
+## TUI
+
+One goroutine owns all state. Inputs arrive on channels: decoded keys,
+a 1 s ticker, and results from I/O goroutines. After each event the loop
+renders a frame. No locks.
+
+```go
+type mode uint8 // idle, timed, while, picker
+type model struct {
+    session  *observed   // {Session, At time.Time}; nil = inactive
+    flags    flags.Set
+    err      string
+    mode     mode
+    prompt   prompt      // value, refusal, pending ticket id
+    draft    flags.Set   // picker
+    queue    []slot      // FIFO of submitted changes; head runs when resolved
+    running  bool
+    version  int         // bumps on every session write; stale polls are dropped
+}
+```
+
+The queue keeps 0.4.1's semantics: a `while` request resolves its target
+asynchronously before it can run, one change runs at a time, a failure drops
+every waiting change, Esc cancels a pending prompt submission that has not
+started, and a flag change enqueues an `apply`. `planChange` stays a pure
+function from (change, session, flags, now) to start/stop/nothing.
+
+Rendering mimics Ink's inline mode on stderr: hide the cursor, redraw the
+frame in place on each change, leave the last frame on exit, show the cursor.
+The view is a pure `func view(model) string`, so tests assert frame text.
+
+## Deliberate differences from 0.4.1
+
+1. Help text is latte's own, not @effect/cli's. It lists the same commands and options.
+2. `--wizard` and `--log-level` are gone. They were @effect/cli features latte never used.
+3. `caffeinate` starts in its own session (setsid), so a terminal hangup can no longer kill a session started from the TUI.
+4. `--version` prints one trailing newline, not two.
+5. Framework error messages end with one newline, not a blank line.
+6. Shell completion scripts are latte's own. They complete the same commands and options.
+
+Any other difference the goldens show is a bug.
