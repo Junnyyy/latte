@@ -99,8 +99,8 @@ by its PID afterwards.
 
 ## Parity tests
 
-`e2e/` replays 211 recorded scenarios of latte 0.4.1, the last Bun release,
-against a built binary: 183 CLI, 10 TTY, and 18 dashboard. Count them with
+`e2e/` replays 213 recorded scenarios of latte 0.4.1, the last Bun release,
+against a built binary: 183 CLI, 10 TTY, and 20 dashboard. Count them with
 `ls e2e/testdata/golden/{cli,tty,tui} | wc -l`. Run it on macOS:
 
 ```sh
@@ -111,6 +111,12 @@ The tests put a fake `caffeinate`, `pgrep`, and `pkill` first on `PATH`, and
 run latte under `sandbox-exec` with a profile that denies running
 `/usr/bin/caffeinate` and `/usr/bin/pkill`. They can run beside a real session.
 The fake `pgrep` and `pkill` see only the fakes each scenario started.
+
+The fake `caffeinate` adds itself to the scenario's inventory after it starts.
+latte waits 100 ms for `caffeinate` to stay up. On a loaded machine the fake
+can register after that window, and a scenario fails with `caffeinate exited
+as soon as it started`. Rerun the suite before you treat that failure as a
+bug.
 
 `/bin/ps` is setuid, and `sandbox-exec` refuses it even with an `allow default`
 profile. The tests copy `ps` without the setuid bit and ad-hoc sign it. That
@@ -226,6 +232,18 @@ second. To drive a key sent while a start is in flight, put a `pkill` shim first
 on `PATH` for the `pty` drive. The shim sleeps 3 seconds, then runs
 `/usr/bin/pkill "$@"`. latte runs `ps`, `pgrep`, and `pkill` by bare name, so
 the shim takes effect. Have the shim log each call, to prove the drive used it.
+
+On a signal, the dashboard restores the terminal and returns 128 plus the
+signal number. `main` then re-raises SIGHUP, SIGINT, and SIGTERM so latte dies
+by them, as 0.4.1 did. `signal.Reset` does not give back the default action
+for other signals: the Go runtime keeps its handler, which ignores SIGALRM,
+SIGUSR1, and SIGUSR2 and dumps stacks on SIGQUIT. The re-raised signal arrives
+on another thread, so `main` waits for it before it calls `os.Exit`.
+
+To test how latte ends on a signal, start it on a PTY without the `bash -c
+'set -m; …'` wrapper that `sandbox.terminal` adds for a stderr TTY. With the
+wrapper, the signal reaches bash, and the test passes whatever latte does.
+`e2e/signal_darwin_test.go` starts latte directly as its session leader.
 
 The fixed 100 ms pause in `Start` is most of a restart. A restart is fast enough
 for the dashboard to restart `caffeinate` on a settings key with no progress

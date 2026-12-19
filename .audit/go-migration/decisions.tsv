@@ -31,3 +31,8 @@ ts	phase	decision	why	evidence	result
 2026-12-19T04:00:17Z	fix	Signals wait for in-flight start/stop	SIGHUP mid-restart left session killed	TestRunFinishesARestartBeforeExitingOnASignal red 143	498d00f
 2026-12-19T04:00:17Z	fix	Publish downloads artifact to RUNNER_TEMP	artifact could overwrite scripts/release.sh run with contents: write	verify good/tampered/missing in scratch repo; Sol isolation check exit 0	b55bc56
 2026-12-19T04:00:17Z	decide	Accept duration overflow as difference 11	matching 0.4.1 would mean float formatting of absurd -t values	Bun -t 3599999996400 / 3.6e+23	ad3aad4
+2026-12-19T06:30:00Z	fix	Ctrl+letter and Option+key act as the key	Ink 6.8 use-input passes ctrl/meta keys through as their letter	modifier-letters golden; red on prior build	db12bab
+2026-12-19T06:30:00Z	fix	Leave the last frame after quit, with the error line	Ink left the frame drawn before quit; Go redrew after clearing m.err	fail-then-quit golden; red on prior build	3fb6f68
+2026-12-19T06:30:00Z	fix	Never read dashboard keys from a pipe	Ink could not set raw mode on a pipe; piped bytes reached Go's key reader	unit test; difference 9 updated	31a1dcc
+2026-12-19T06:30:00Z	fix	Re-raise SIGHUP, SIGINT, SIGTERM; catch QUIT, USR1, USR2, ALRM; signal during final wait exits	0.4.1 died by all seven; Go runtime only dies cleanly by the three with SigKill	TestDashboardDiesByTheSignalItGets green on Bun, red then green on Go; tui unit tests red then green	d0c76cf
+2026-12-19T06:30:00Z	decide	Accept differences 12 to 14: other signals exit 128+n, lines wrap in the terminal, CI does not suppress drawing	matching would need cgo sigaction, an Ink box layout engine, or a deliberately blank dashboard	Fable interrogate cases narrow-60, resize-grow, ci-env	design.md 12-14
