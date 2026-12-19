@@ -1,0 +1,18 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "--version=1"
+      ],
+      "stdout": [
+        "0.4.1",
+        "",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

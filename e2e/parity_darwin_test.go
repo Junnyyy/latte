@@ -210,9 +210,12 @@ func compare(t *testing.T, name string, got recording, allowed allowance, tokens
 	path := filepath.Join("testdata", "golden", name+".json")
 	if allowed == helpText || allowed == completionText {
 		step := got.Steps[0]
-		output := strings.Join(append(slices.Clone(step.Stdout), step.Stderr...), "\n")
+		output := strings.Join(step.Stdout, "\n")
 		if *step.Exit != 0 {
-			t.Errorf("expected exit 0, got %d\n%s", *step.Exit, output)
+			t.Errorf("expected exit 0, got %d\n%s\n%s", *step.Exit, output, strings.Join(step.Stderr, "\n"))
+		}
+		if len(step.Stderr) != 0 {
+			t.Errorf("unexpected stderr: %q", step.Stderr)
 		}
 		for _, token := range tokens {
 			if tokenAppears(name, output, token) {

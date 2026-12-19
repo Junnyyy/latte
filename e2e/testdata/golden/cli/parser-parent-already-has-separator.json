@@ -1,0 +1,21 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "--",
+        "on",
+        "--",
+        "--"
+      ],
+      "stderr": [
+        "Received unknown argument: '--'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}
