@@ -162,8 +162,26 @@ func splitInline(arg string) (name, value string, inline bool) {
 }
 
 func (spec optionSpec) matches(name string) bool {
-	return len(name) == len(spec.name) && strings.EqualFold(name, spec.name) ||
-		spec.alias != "" && len(name) == len(spec.alias) && strings.EqualFold(name, spec.alias)
+	return equalFoldASCII(name, spec.name) || spec.alias != "" && equalFoldASCII(name, spec.alias)
+}
+
+func equalFoldASCII(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range len(a) {
+		if lowerASCII(a[i]) != lowerASCII(b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func lowerASCII(c byte) byte {
+	if 'A' <= c && c <= 'Z' {
+		return c + 'a' - 'A'
+	}
+	return c
 }
 
 func matchOptions(args []string, specs []optionSpec, keepMixedCase bool) (optionValues, []string) {
