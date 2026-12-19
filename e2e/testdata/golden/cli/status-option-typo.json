@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "status",
+        "--scren"
+      ],
+      "stderr": [
+        "Received unknown argument: '--scren'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

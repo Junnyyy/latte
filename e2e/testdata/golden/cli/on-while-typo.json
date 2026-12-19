@@ -1,0 +1,20 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--whille",
+        "lattetestapp"
+      ],
+      "stderr": [
+        "Received unknown argument: '--whille'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

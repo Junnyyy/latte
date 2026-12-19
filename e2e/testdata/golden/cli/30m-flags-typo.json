@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m",
+        "--flgs",
+        "di"
+      ],
+      "stderr": [
+        "Unknown option --flgs. Use --flags for exact caffeinate flags.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

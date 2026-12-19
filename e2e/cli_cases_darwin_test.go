@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -71,6 +72,11 @@ func testCLI(t *testing.T, bin, shims string) {
 		{name: "help-on", args: []string{"on", "-h"}, allow: helpText, tokens: []string{"on", "--screen", "-d", "--flags", "--while"}},
 		{name: "help-command", args: []string{"help"}, allow: frameworkErrorNewline},
 		{name: "bogus", args: []string{"bogus"}, allow: frameworkErrorNewline},
+		{name: "subcommand-upper", args: []string{"ON"}, allow: frameworkErrorNewline},
+		{name: "subcommand-mixed-case", args: []string{"Status"}, allow: frameworkErrorNewline},
+		{name: "subcommand-typo", args: []string{"stauts"}, allow: frameworkErrorNewline},
+		{name: "version-upper", args: []string{"--VERSION"}, allow: frameworkErrorNewline},
+		{name: "status-option-typo", args: []string{"status", "--scren"}, allow: frameworkErrorNewline},
 		// Capture the documented wizard switch without entering the interactive wizard.
 		{name: "wizard-removed", args: []string{"--wizard", "--help"}, allow: removedFrameworkFlags},
 		{name: "log-level-removed", args: []string{"status", "--log-level", "debug"}, allow: removedFrameworkFlags},
@@ -137,6 +143,20 @@ func testCLI(t *testing.T, bin, shims string) {
 		{"screen-space-true", []string{"--screen", "true"}, false, nil},
 		{"while-and-screen", []string{"--while", "$target", "--screen"}, false, oneTarget},
 		{"flags-and-while", []string{"--flags", "di", "--while", "$target"}, false, oneTarget},
+		// @effect/cli grammar: boolean value words, case-insensitive names, typo suggestions.
+		{"screen-equals-yes", []string{"--screen=yes"}, true, nil},
+		{"screen-equals-upper-true", []string{"--screen=TRUE"}, true, nil},
+		{"screen-equals-maybe", []string{"--screen=maybe"}, true, nil},
+		{"screen-space-no", []string{"--screen", "no"}, true, nil},
+		{"screen-space-1", []string{"--screen", "1"}, true, nil},
+		{"short-screen-space-off", []string{"-d", "off"}, true, nil},
+		{"screen-upper", []string{"--SCREEN"}, true, nil},
+		{"short-screen-upper", []string{"-D"}, true, nil},
+		{"flags-upper", []string{"--FLAGS", "di"}, true, nil},
+		{"while-mixed-case", []string{"--While", "$target"}, true, oneTarget},
+		{"screen-typo", []string{"--scren"}, true, nil},
+		{"flags-typo", []string{"--flgs", "di"}, true, nil},
+		{"while-typo", []string{"--whille", "$target"}, true, oneTarget},
 	}
 	for _, command := range []string{"on", "30m"} {
 		for _, option := range options {
@@ -159,6 +179,19 @@ func testCLI(t *testing.T, bin, shims string) {
 		cliCase{name: "30m-while-ambiguous", args: []string{"30m", "--while", "$target"}, setup: twoTargets},
 	)
 
+	// 0.4.1 accepted these mixed-case option names but dropped their values, so
+	// `on --FLAGS di` started -is. That broke the README's promise that latte
+	// never ignores an option. Each must now behave exactly like its lowercase twin.
+	twins := map[string]struct {
+		golden string
+		argv   []string
+	}{
+		"on-screen-upper":       {"on-screen", []string{"on", "--screen"}},
+		"on-short-screen-upper": {"on-short-screen", []string{"on", "-d"}},
+		"on-flags-upper":        {"on-flags-equals", []string{"on", "--flags=di"}},
+		"on-while-mixed-case":   {"while-name", []string{"on", "--while", targetName}},
+	}
+
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := newSandbox(t, shims, c.env)
@@ -174,6 +207,14 @@ func testCLI(t *testing.T, bin, shims string) {
 				args = []string{}
 			}
 			r := recording{Env: c.env, Stdin: "devnull", Steps: []recordedStep{s.cli(bin, args, c.name == "while-enclosing")}}
+			if twin, ok := twins[c.name]; ok {
+				if os.Getenv("LATTE_E2E_UPDATE") == "1" {
+					t.Skip("compared with the golden of its lowercase twin, which this run does not rewrite")
+				}
+				r.Steps[0].Argv = &twin.argv
+				compare(t, "cli/"+twin.golden, r, exact, nil)
+				return
+			}
 			compare(t, "cli/"+c.name, r, c.allow, c.tokens)
 		})
 	}

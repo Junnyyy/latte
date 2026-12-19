@@ -138,6 +138,12 @@ The view is a pure `func view(model) string`, so tests assert frame text.
 4. `--version` prints one trailing newline, not two.
 5. Framework error messages end with one newline, not a blank line.
 6. Shell completion scripts are latte's own. They complete the same commands and options.
+7. `latte on` honors an option name in any case. 0.4.1 accepted `--FLAGS dims`, `--SCREEN`, `-D`, and `--While app` but dropped their values, which broke the README's promise that latte never ignores an option. The parity suite checks each against its lowercase twin's golden. Accepted by the parent agent after the goldens showed the drop.
+8. The dashboard reads keys one at a time, so pasted text such as `30m` reaches a prompt. Ink passed a paste as one input, which the prompt ignored.
+9. The dashboard quits cleanly when its input ends. 0.4.1 crashed, because Ink can't set raw mode on a closed stdin.
+10. Quitting the dashboard waits for a start or stop already running, so latte never leaves a session stopped but not restarted. Changes still queued are dropped, as in 0.4.1.
+
+Differences 8 to 10 came from the implementer (Claude Opus) and were accepted by the parent agent on review.
 
 Any other difference the goldens show is a bug.
 
