@@ -45,8 +45,13 @@ func TestSpeed(t *testing.T) {
 		return func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 			defer cancel()
-			if out, err := s.command(ctx, path, args...).CombinedOutput(); err != nil {
+			out, err := s.command(ctx, path, args...).CombinedOutput()
+			if err != nil {
 				t.Fatalf("%s %v: %v\n%s", path, args, err, out)
+			}
+			// off reports a stopped session only if on really started one.
+			if args[0] == "off" && !strings.Contains(string(out), "Caffeinate stopped") {
+				t.Fatalf("%s off found no session to stop:\n%s", path, out)
 			}
 		}
 	}
