@@ -110,7 +110,7 @@ func TestResolveTargetErrors(t *testing.T) {
 func TestNameOf(t *testing.T) {
 	tests := map[string]string{
 		"/Applications/Visual Studio Code.app/Contents/MacOS/Electron": "VS Code",
-		"/Users/you/.local/bin/claude":                              "Claude Code",
+		"/Users/you/.local/bin/claude":                                 "Claude Code",
 		"/Applications/Zed.app/Contents/MacOS/zed":                     "Zed",
 		"/bin/zsh": "zsh",
 	}
