@@ -3,10 +3,15 @@
 Keep your Mac awake while an agent works, without learning `caffeinate` flags. Say whether the screen stays on and for how long, and latte picks the flags.
 
 ```
-$ latte status
-☕ Active — Mac stays awake, screen can sleep
-   Running for: 1h 23m
-   Remaining: 37m
+$ latte
+ ☕ latte
+
+ ● Active — preventing sleep
+   Mac stays awake, screen can sleep
+   Running for 1h 23m 12s
+   Remaining: 36m 48s
+
+ [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit
 ```
 
 ## Install
@@ -81,7 +86,7 @@ latte off           # stops every running caffeinate
 If a session already runs, `latte on` and `latte <duration>` show it and ask before they replace it:
 
 ```
-⚠ Caffeinate is already running (1h 23m, indefinite)
+⚠ Caffeinate is already running (1h 23m 12s, indefinite)
 Kill existing and start a new session (30m)? (y/n)
 ```
 
