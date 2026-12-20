@@ -21,7 +21,7 @@ cli runs latte with stdin from /dev/null: no TTY, so prompts auto-confirm.
 pty runs latte in a 100x40 pseudo-terminal: no args opens the TUI.
 
 pty steps:
-  wait:<text>   block until <text> appears (10s timeout), then let Ink settle 0.3s
+  wait:<text>   block until <text> appears (10s timeout), then let the TUI settle 0.3s
   send:<text>   type <text> one character at a time
   key:enter | key:esc | key:ctrl-c
   sleep:<sec>   pause
@@ -77,7 +77,7 @@ step_dir() {
 }
 
 expected_version() {
-  sed -n 's/^  "version": "\(.*\)",$/\1/p' "$REPO_ROOT/package.json"
+  cat "$REPO_ROOT/VERSION"
 }
 
 record_cmd() {
@@ -104,9 +104,8 @@ cmd_new() {
 
 cmd_build() {
   local run; run="$(run_dir)"
-  PATH="$PATH:$HOME/.bun/bin"
-  command -v bun >/dev/null || die "bun is not on PATH or in ~/.bun/bin. Install Bun before building."
-  (cd "$REPO_ROOT" && bun install --frozen-lockfile && bun run build) 2>&1 | tee "$run/build.log"
+  command -v go >/dev/null || die "go is not on PATH. Install Go before building."
+  (cd "$REPO_ROOT" && ./scripts/build.sh latte) 2>&1 | tee "$run/build.log"
   cp "$REPO_ROOT/latte" "$run/latte"
   shasum -a 256 "$run/latte" | cut -d' ' -f1 > "$run/latte.sha256"
   echo "built $run/latte ($(cat "$run/latte.sha256"))"
@@ -208,7 +207,7 @@ cmd_pty() {
     echo "log_file -noappend $(tcl_quote "$dir/transcript.raw")"
     echo "spawn -noecho /bin/bash -c $(tcl_quote "set -m; stty rows 40 cols 100;$argv")"
     echo 'proc fail {msg} { puts stderr "latte-verify: $msg"; catch { send "\003" }; exit 1 }'
-    # Tcl sleep leaves the PTY unread. Ink's frames then fill the PTY output buffer, latte
+    # Tcl sleep leaves the PTY unread. The TUI's frames then fill the PTY output buffer, latte
     # blocks writing stderr, and keys sent meanwhile reach it late. A terminal never stops reading.
     echo 'match_max 100000'
     echo 'proc pause {secs} { if {[info exists ::exited]} return; set end [expr {[clock milliseconds] + int($secs * 1000)}]; while {[clock milliseconds] < $end} { expect -timeout 0 -ex "\000never\000" {} eof { set ::exited 1; return }; after 10 } }'

@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the latte CLI and Ink TUI the way a user does and capture proof. Builds the signed macOS binary, runs commands and keystroke scripts in a pseudo-terminal, and records the caffeinate processes each step leaves behind. Use to prove a latte change works, reproduce a latte bug, or check a release candidate.
+description: Drive the latte CLI and TUI the way a user does and capture proof. Builds the signed macOS binary, runs commands and keystroke scripts in a pseudo-terminal, and records the caffeinate processes each step leaves behind. Use to prove a latte change works, reproduce a latte bug, or check a release candidate.
 ---
 
 # Verify latte
@@ -21,7 +21,7 @@ It prints a run dir such as `$TMPDIR/latte-verify/run-20261028-190812-86583` and
 LATTE_VERIFY_RUN=<run dir> .claude/skills/verify/latte-verify build
 ```
 
-`build` runs `bun install --frozen-lockfile` and `bun run build`, then copies the signed binary to `<run dir>/latte` and records its SHA-256. Every drive runs that copy. Rebuild after each source change. latte is a short-lived CLI, so there is no server to wait for. The binary is ready when `doctor` passes.
+`build` runs `scripts/build.sh latte`, then copies the signed binary to `<run dir>/latte` and records its SHA-256. Every drive runs that copy. Rebuild after each source change. latte is a short-lived CLI, so there is no server to wait for. The binary is ready when `doctor` passes.
 
 ## Doctor
 
@@ -29,7 +29,7 @@ LATTE_VERIFY_RUN=<run dir> .claude/skills/verify/latte-verify build
 LATTE_VERIFY_RUN=<run dir> .claude/skills/verify/latte-verify doctor
 ```
 
-Read-only. Exit 0 means the instance is worth driving. It checks that the binary matches the recorded build, `codesign --verify --strict` passes, and `--version` equals `package.json`. It also lists every live `caffeinate` as ours or foreign. Exit 2 means a foreign `caffeinate` exists and mutating drives are blocked. Exit 1 means the binary is broken. An invalid signature makes macOS SIGKILL the binary at launch, which shows as exit 137 or `zsh: killed`. See `AGENTS.md`.
+Read-only. Exit 0 means the instance is worth driving. It checks that the binary matches the recorded build, `codesign --verify --strict` passes, and `--version` equals `VERSION`. It also lists every live `caffeinate` as ours or foreign. Exit 2 means a foreign `caffeinate` exists and mutating drives are blocked. Exit 1 means the binary is broken. An invalid signature makes macOS SIGKILL the binary at launch, which shows as exit 137 or `zsh: killed`. See `AGENTS.md`.
 
 ## Drive
 
@@ -48,7 +48,7 @@ LATTE_VERIFY_RUN=<run dir> LATTE_FLAGS=-d .claude/skills/verify/latte-verify cli
 LATTE_VERIFY_RUN=<run dir> .claude/skills/verify/latte-verify pty <label> <step>... [-- <latte args>]
 ```
 
-- `wait:<text>` waits up to 10s for visible text, matching across color codes, then pauses 0.3s so Ink can take the keyboard.
+- `wait:<text>` waits up to 10s for visible text, matching across color codes, then pauses 0.3s so the TUI can take the keyboard.
 - `send:<text>` types one character at a time. Use it for letter keys such as `send:q`.
 - `key:enter`, `key:esc`, `key:ctrl-c`.
 - `sleep:<seconds>`.
@@ -63,12 +63,12 @@ Each drive writes a numbered step dir inside the run dir, such as `<run dir>/03-
 
 - `cmd.txt` holds the exact `latte` invocation and `LATTE_FLAGS`.
 - `stdout.txt`, `stderr.txt`, and `exit.txt` come from `cli` drives. stdout keeps latte's color codes, so search the summary the helper prints, or strip the codes first.
-- `steps.txt`, `drive.exp`, `transcript.raw`, and `transcript.txt` come from `pty` drives. The `.txt` transcript has color codes removed and contains every frame Ink drew, in order. A failed step writes its reason to `expect.stderr`, never to the transcript.
+- `steps.txt`, `drive.exp`, `transcript.raw`, and `transcript.txt` come from `pty` drives. The `.txt` transcript has color codes removed and contains every frame the TUI drew, in order. A failed step writes its reason to `expect.stderr`, never to the transcript.
 - `caffeinate-before.txt` and `caffeinate-after.txt` list each live `caffeinate` with PID, start time, and arguments. This is the side effect. A proof cites it, not only the printed message.
 
 Proof standards:
 
-- Drive the built binary through `cli` or `pty`. `bun run dev` and `bun test` do not prove that macOS accepts the signed executable.
+- Drive the built binary through `cli` or `pty`. `go run .` and `go test` do not prove that macOS accepts the signed executable.
 - Prove a state change from both sides. Cite the message latte printed, the `caffeinate-after.txt` arguments, and a following `cli status` or TUI frame that reads the new state.
 - For a TUI change, cite the transcript frame before the keystroke and the frame after it.
 - Report the run dir and step dirs you cite.
@@ -79,4 +79,4 @@ Proof standards:
 LATTE_VERIFY_RUN=<run dir> .claude/skills/verify/latte-verify cleanup
 ```
 
-It kills only the `caffeinate` PIDs this run recorded in `<run dir>/ours.pids`, and only if each PID is still a `caffeinate`. It never kills by name and never deletes the run dir. Evidence stays in `<run dir>`. The repo-root `latte` binary from `bun run build` is gitignored and stays too. Run cleanup after every run, including failed ones.
+It kills only the `caffeinate` PIDs this run recorded in `<run dir>/ours.pids`, and only if each PID is still a `caffeinate`. It never kills by name and never deletes the run dir. Evidence stays in `<run dir>`. The repo-root `latte` binary from `scripts/build.sh` is gitignored and stays too. Run cleanup after every run, including failed ones.

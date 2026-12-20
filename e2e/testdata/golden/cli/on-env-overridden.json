@@ -1,0 +1,23 @@
+{
+  "env": [
+    "LATTE_FLAGS=-dz"
+  ],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "i"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m — custom flags -i (idle)",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -i"
+      ]
+    }
+  ]
+}

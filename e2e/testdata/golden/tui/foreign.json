@@ -1,0 +1,74 @@
+{
+  "env": [],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Started by lattetestowner (PID <pid>)",
+        "   custom flags -i (idle)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "caffeinate -i"
+      ]
+    },
+    {
+      "action": "s",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Started by lattetestowner (PID <pid>)",
+        "   custom flags -i (idle)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ●  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "caffeinate -i"
+      ]
+    },
+    {
+      "action": "o",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac and screen stay awake",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ●  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -dis"
+      ]
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac and screen stay awake",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ●  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -dis"
+      ]
+    }
+  ]
+}

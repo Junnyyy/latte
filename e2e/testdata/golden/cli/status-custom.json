@@ -1,0 +1,21 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "status"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mActive\u001b[0m — custom flags -dims (display, idle, disk, system (AC))",
+        "   Running for: <dur>",
+        "   Duration: \u001b[2mindefinite\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -dims"
+      ]
+    }
+  ]
+}

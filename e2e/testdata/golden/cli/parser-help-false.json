@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "--help",
+        "false"
+      ],
+      "stderr": [
+        "Invalid subcommand for latte - use one of 'on', 'off', 'status'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

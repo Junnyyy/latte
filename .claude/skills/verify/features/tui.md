@@ -1,6 +1,6 @@
 # Interactive TUI
 
-Running `latte` in a terminal opens an Ink dashboard. It shows live status, refreshes every second, and takes single-key commands to start, stop, time, wait for an app, keep the screen on, and pick exact flags.
+Running `latte` in a terminal opens a dashboard. It shows live status, refreshes every second, and takes single-key commands to start, stop, time, wait for an app, keep the screen on, and pick exact flags.
 
 ## Sub-features
 
@@ -40,8 +40,8 @@ Preconditions:
 
 ## Gotchas
 
-- `tui-timed-replace` once looked broken: `enter` submitted `"90"` for a typed `90s`. The helper caused it. It waited with Tcl `sleep`, which does not read the PTY, so Ink's frames filled the PTY output buffer and latte blocked writing stderr. Keys sent meanwhile reached latte late, together with the next key. Every `pty` pause now keeps reading, and the recipe passed 4 of 4 runs against the same 0.2.1 build. If keys arrive late again, check that the driver reads output while it waits before suspecting latte.
-- Ink draws a first frame before it reads the keyboard. A key sent too early is echoed into the terminal as text and lost. `wait:` pauses 0.3s after each match for this reason, so always `wait:` before a `send:`.
+- `tui-timed-replace` once looked broken: `enter` submitted `"90"` for a typed `90s`. The helper caused it. It waited with Tcl `sleep`, which does not read the PTY, so the dashboard's frames filled the PTY output buffer and latte blocked writing stderr. Keys sent meanwhile reached latte late, together with the next key. Every `pty` pause now keeps reading, and the recipe passed 4 of 4 runs against the same 0.2.1 build. If keys arrive late again, check that the driver reads output while it waits before suspecting latte.
+- The dashboard enters raw mode before it draws its first frame, so a key sent after the first frame is never lost. Still `wait:` before every `send:`, so each key lands on the frame you mean.
 - `Running for` changes only when a status check lands, once a second, and reads `0s` on the frame right after any start or live settings change. Do not use it as a handle.
 - After `s` or the picker's `enter`, the toggle flips on that key's frame. The status line follows about 140 ms later, when the restarted `caffeinate` is detected. Wait for the status text, not the toggle, before you read `caffeinate-after.txt`.
 - The duration input accepts one letter or digit per keystroke. Pasted text is dropped, which is why `send:` types characters one at a time.

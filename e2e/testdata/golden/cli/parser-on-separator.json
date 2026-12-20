@@ -1,0 +1,21 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--"
+      ],
+      "stdout": [
+        "\u001b[1m☕\u001b[0m \u001b[32mOn\u001b[0m — Mac stays awake, screen can sleep",
+        "\u001b[2mClosing the lid can still sleep your Mac.\u001b[0m",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    }
+  ]
+}

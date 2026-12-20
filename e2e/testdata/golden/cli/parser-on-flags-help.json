@@ -1,0 +1,19 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "--help"
+      ],
+      "stderr": [
+        "Unknown flag letter \"-\" in --flags. Use any of d, i, m, s, u.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

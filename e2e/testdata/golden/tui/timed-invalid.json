@@ -1,0 +1,87 @@
+{
+  "env": [],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "t",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Duration:  █",
+        " e.g. 30m, 2h, 90s",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "abc",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Duration: abc █",
+        " e.g. 30m, 2h, 90s",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "\r",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Duration: abc █",
+        " e.g. 30m, 2h, 90s",
+        " \"abc\" is not a valid duration (use e.g. 30m, 2h, 90s)",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "\u001b",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": []
+    }
+  ]
+}

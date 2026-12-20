@@ -1,0 +1,20 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--screen",
+        "-d"
+      ],
+      "stderr": [
+        "Received unknown argument: '-d'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

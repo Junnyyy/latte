@@ -1,0 +1,21 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "--completions",
+        "bash"
+      ],
+      "stderr": [
+        "Received unknown argument: 'bash'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

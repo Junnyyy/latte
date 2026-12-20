@@ -1,0 +1,20 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--flags",
+        "di",
+        "--screen"
+      ],
+      "stderr": [
+        "--screen and --flags can't be combined. Add d to --flags to keep the screen on.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "on",
+        "--while",
+        "lattetestapp",
+        "--while",
+        "lattetestmissing"
+      ],
+      "stderr": [
+        "Received unknown argument: '--while'",
+        "",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

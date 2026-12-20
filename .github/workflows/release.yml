@@ -61,18 +61,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Outside the checkout, so the artifact cannot replace scripts/release.sh.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
+          path: ${{ runner.temp }}/release
 
       - name: Verify checksums
+        env:
+          RELEASE_DIR: ${{ runner.temp }}/release
         run: ./scripts/release.sh verify
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            latte-darwin-arm64
-            latte-darwin-x64
+            ${{ runner.temp }}/release/latte-darwin-arm64
+            ${{ runner.temp }}/release/latte-darwin-x64
 
       - name: Set git identity
         run: |
@@ -83,4 +87,5 @@ jobs:
         env:
           BUMP: ${{ inputs.bump }}
           GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/release
         run: ./scripts/release.sh publish "$BUMP"

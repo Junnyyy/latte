@@ -1,0 +1,32 @@
+{
+  "env": [],
+  "stdin": "tty (stdout tty, stderr pipe)",
+  "steps": [
+    {
+      "argv": [
+        "on"
+      ],
+      "action": "prompt",
+      "stdout": [
+        "\u001b[33m⚠\u001b[0m Caffeinate is already running (<dur>, indefinite)",
+        "Kill existing and start a new session (indefinite)? (y/n)"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -d"
+      ]
+    },
+    {
+      "action": "n",
+      "stdout": [
+        "\u001b[33m⚠\u001b[0m Caffeinate is already running (<dur>, indefinite)",
+        "Kill existing and start a new session (indefinite)? (y/n) n",
+        "Cancelled.",
+        ""
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -d"
+      ]
+    }
+  ]
+}

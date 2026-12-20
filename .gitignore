@@ -1,43 +1,17 @@
-# dependencies (bun install)
-node_modules
-
-# output
-out
-dist
-*.tgz
-
-# code coverage
-coverage
-*.lcov
-
-# logs
-logs
-_.log
-report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
-
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
-
-# caches
-.eslintcache
-.cache
-*.tsbuildinfo
-
-# IntelliJ based IDEs
-.idea
-
-# Finder (MacOS) folder config
-.DS_Store
-
 # Build artifacts
 latte
 latte-darwin-arm64
 latte-darwin-x64
 SHA256SUMS
+.latte-build.*
+
+# Editors and macOS
+.idea
+.DS_Store
+
+# Local env files
+.env
+.env.*
 
 # Specs and plans (local only)
 docs/

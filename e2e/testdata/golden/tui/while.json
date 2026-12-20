@@ -1,0 +1,81 @@
+{
+  "env": [],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "w",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Stay awake while:  █",
+        " An app name or PID, e.g. claude, cursor, 4242",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "lattetestapp",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ○ Inactive — no caffeinate running",
+        "",
+        " Stay awake while: lattetestapp █",
+        " An app name or PID, e.g. claude, cursor, 4242",
+        " [enter] start  [esc] cancel",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": []
+    },
+    {
+      "action": "\r",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Until lattetestapp exits (PID <pid>)",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is -w <pid>"
+      ]
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Until lattetestapp exits (PID <pid>)",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -is -w <pid>"
+      ]
+    }
+  ]
+}

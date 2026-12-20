@@ -1,0 +1,18 @@
+{
+  "env": [],
+  "stdin": "devnull",
+  "steps": [
+    {
+      "argv": [
+        "30m",
+        "--screen=TRUE"
+      ],
+      "stderr": [
+        "Unknown option --screen=TRUE. Use --flags for exact caffeinate flags.",
+        ""
+      ],
+      "exit": 1,
+      "caffeinate": []
+    }
+  ]
+}

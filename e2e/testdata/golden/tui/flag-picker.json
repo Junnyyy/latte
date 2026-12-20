@@ -1,0 +1,200 @@
+{
+  "env": [
+    "LATTE_FLAGS=u"
+  ],
+  "stdin": "tty (100x40 dashboard on stderr)",
+  "steps": [
+    {
+      "argv": [],
+      "action": "open",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "f",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ○  [i] idle ●  [m] disk ○  [s] system (AC) ●  [u] user active ○",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "d",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ●  [i] idle ●  [m] disk ○  [s] system (AC) ●  [u] user active ○",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "m",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ●  [i] idle ●  [m] disk ●  [s] system (AC) ●  [u] user active ○",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "r",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ○  [i] idle ●  [m] disk ○  [s] system (AC) ●  [u] user active ●",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "m",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   Mac stays awake, screen can sleep",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ○  [i] idle ●  [m] disk ●  [s] system (AC) ●  [u] user active ●",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -is"
+      ]
+    },
+    {
+      "action": "\r",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   custom flags -imsu (idle, disk, system (AC), user active)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -imsu"
+      ]
+    },
+    {
+      "action": "f",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   custom flags -imsu (idle, disk, system (AC), user active)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ○  [i] idle ●  [m] disk ●  [s] system (AC) ●  [u] user active ●",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -imsu"
+      ]
+    },
+    {
+      "action": "d",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   custom flags -imsu (idle, disk, system (AC), user active)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " Flags:  [d] display ●  [i] idle ●  [m] disk ●  [s] system (AC) ●  [u] user active ●",
+        "",
+        " [enter] apply  [r] reset  [esc] cancel"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -imsu"
+      ]
+    },
+    {
+      "action": "\u001b",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   custom flags -imsu (idle, disk, system (AC), user active)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "caffeinate": [
+        "latte/caffeinate -imsu"
+      ]
+    },
+    {
+      "action": "q",
+      "screen": [
+        " ☕ latte",
+        "",
+        " ● Active — preventing sleep",
+        "   custom flags -imsu (idle, disk, system (AC), user active)",
+        "   Running for <dur>",
+        "   Duration: indefinite",
+        "",
+        " [o] on  [x] off  [t] timed  [w] while  [s] screen ○  [f] advanced  [q] quit"
+      ],
+      "exit": 0,
+      "caffeinate": [
+        "latte/caffeinate -imsu"
+      ]
+    }
+  ]
+}
