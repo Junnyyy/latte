@@ -47,16 +47,24 @@ scripts/install.sh
 Check that this repository's Release workflow built a binary with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify latte-darwin-arm64 --repo Junnyyy/latte
+gh attestation verify latte-darwin-arm64 --repo Junnyyy/latte \
+	--signer-workflow Junnyyy/latte/.github/workflows/release.yml
 ```
 
-Releases after v0.4.1 also build reproducibly. Run `go version latte-darwin-arm64` to see the Go version the release used. Then build the release tag with that Go version and compare the hash with the release's `SHA256SUMS`:
+You can also rebuild a release from its tag and compare. Releases from v0.5.0 on rebuild to the same code. Only the ad-hoc signature and the space reserved for it differ, because `codesign` on different macOS versions writes them differently. So compare the code hash that `codesign` reports, not the file hash.
+
+Run `go version latte-darwin-arm64` on the downloaded file to see the Go version the release used. Then build the tag with that version and re-sign a copy of the download on your Mac. The copy keeps its file name, because `codesign` records the name in the signature.
 
 ```sh
-git checkout <release tag>
-scripts/build.sh latte-darwin-arm64 arm64
-shasum -a 256 latte-darwin-arm64
+git checkout v0.5.0
+GOTOOLCHAIN=go1.27.5 scripts/build.sh latte-darwin-arm64 arm64
+mkdir -p release && cp ~/Downloads/latte-darwin-arm64 release/
+codesign --force --sign - release/latte-darwin-arm64
+codesign -dvvv latte-darwin-arm64 2>&1 | grep CDHash=
+codesign -dvvv release/latte-darwin-arm64 2>&1 | grep CDHash=
 ```
+
+The two `CDHash=` lines match.
 
 ## Usage
 

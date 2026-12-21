@@ -50,6 +50,11 @@ bump: with VCS stamping, the release binary would record a dirty pre-bump
 commit, and no rebuild from the tag could match it. The provenance attestation
 records the commit instead. `codesign` embeds the file name as the signature
 identifier, so two builds under different names differ by those bytes only.
+`codesign` on different macOS versions also writes different signatures for the
+same Go output. The macOS 15 runner hashes 4 KB pages and reserves more space
+than macOS 27, so a v0.5.0 rebuild on macOS 27 had the same code but a
+different file hash. Compare builds from different Macs by the `CDHash=` line
+of `codesign -dvvv` after you re-sign both on one Mac.
 
 Pin every GitHub Action by commit SHA with a `# vX.Y.Z` comment.
 
@@ -133,6 +138,12 @@ Goldens live in `e2e/testdata/golden/`. Only the 0.4.1 binary may rewrite them,
 with `LATTE_E2E_UPDATE=1`. `e2e/README.md` has its SHA-256. The suite allows
 only the differences listed in `e2e/DIFFERENCES.md`. Any other diff
 is a bug in the Go build.
+
+`normalize` replaces the `--version` output of `LATTE_E2E_BIN` with
+`<version>`, so the goldens hold no version number and a `VERSION` bump can't
+break them. The v0.5.0 bump broke 4 version cases before this existed. Nobody
+saw it at first: the Release workflow runs CI before it bumps `VERSION`, and a
+push made with `GITHUB_TOKEN`, like the bump commit, starts no workflow.
 
 Dashboard goldens compare screen text, so they can't see color. The two
 `dashboard-styles-*` TTY cases record which SGR codes the dashboard writes.
@@ -355,10 +366,8 @@ Rosetta when it fails. `release.sh build` updates `VERSION` before it tests the
 binaries, so Rosetta must be ready before the script starts.
 
 The installer checks a downloaded binary against the release's `SHA256SUMS`
-before it runs the binary. Releases up to v0.4.1 have no `SHA256SUMS`. For
-v0.4.1 only, `install.sh` uses two embedded hashes instead. Delete that
-fallback after the next release. Any other release without `SHA256SUMS` fails
-the install and leaves the existing install unchanged.
+before it runs the binary. A release without `SHA256SUMS` fails the install and
+leaves the existing install unchanged.
 
 The installer must also verify that a downloaded binary starts and reports the
 expected version before replacing an existing install. A release tag is not a
