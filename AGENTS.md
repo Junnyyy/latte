@@ -50,6 +50,11 @@ bump: with VCS stamping, the release binary would record a dirty pre-bump
 commit, and no rebuild from the tag could match it. The provenance attestation
 records the commit instead. `codesign` embeds the file name as the signature
 identifier, so two builds under different names differ by those bytes only.
+`codesign` on different macOS versions also writes different signatures for the
+same Go output. The macOS 15 runner hashes 4 KB pages and reserves more space
+than macOS 27, so a v0.5.0 rebuild on macOS 27 had the same code but a
+different file hash. Compare builds from different Macs by the `CDHash=` line
+of `codesign -dvvv` after you re-sign both on one Mac.
 
 Pin every GitHub Action by commit SHA with a `# vX.Y.Z` comment.
 
