@@ -355,10 +355,8 @@ Rosetta when it fails. `release.sh build` updates `VERSION` before it tests the
 binaries, so Rosetta must be ready before the script starts.
 
 The installer checks a downloaded binary against the release's `SHA256SUMS`
-before it runs the binary. Releases up to v0.4.1 have no `SHA256SUMS`. For
-v0.4.1 only, `install.sh` uses two embedded hashes instead. Delete that
-fallback after the next release. Any other release without `SHA256SUMS` fails
-the install and leaves the existing install unchanged.
+before it runs the binary. A release without `SHA256SUMS` fails the install and
+leaves the existing install unchanged.
 
 The installer must also verify that a downloaded binary starts and reports the
 expected version before replacing an existing install. A release tag is not a
