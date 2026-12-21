@@ -47,10 +47,11 @@ scripts/install.sh
 Check that this repository's Release workflow built a binary with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify latte-darwin-arm64 --repo Junnyyy/latte
+gh attestation verify latte-darwin-arm64 --repo Junnyyy/latte \
+	--signer-workflow Junnyyy/latte/.github/workflows/release.yml
 ```
 
-You can also rebuild a release from its tag and compare. Releases from v0.5.0 on rebuild to the same code. Only the ad-hoc signature differs, because `codesign` on different macOS versions writes it differently. So compare the code hash that `codesign` reports, not the file hash.
+You can also rebuild a release from its tag and compare. Releases from v0.5.0 on rebuild to the same code. Only the ad-hoc signature and the space reserved for it differ, because `codesign` on different macOS versions writes them differently. So compare the code hash that `codesign` reports, not the file hash.
 
 Run `go version latte-darwin-arm64` on the downloaded file to see the Go version the release used. Then build the tag with that version and re-sign a copy of the download on your Mac. The copy keeps its file name, because `codesign` records the name in the signature.
 
