@@ -139,6 +139,12 @@ with `LATTE_E2E_UPDATE=1`. `e2e/README.md` has its SHA-256. The suite allows
 only the differences listed in `e2e/DIFFERENCES.md`. Any other diff
 is a bug in the Go build.
 
+`normalize` replaces the `--version` output of `LATTE_E2E_BIN` with
+`<version>`, so the goldens hold no version number and a `VERSION` bump can't
+break them. The v0.5.0 bump broke 4 version cases before this existed. Nobody
+saw it at first: the Release workflow runs CI before it bumps `VERSION`, and a
+push made with `GITHUB_TOKEN`, like the bump commit, starts no workflow.
+
 Dashboard goldens compare screen text, so they can't see color. The two
 `dashboard-styles-*` TTY cases record which SGR codes the dashboard writes.
 Add a field like their `styles` when a behavior lives in escape codes.

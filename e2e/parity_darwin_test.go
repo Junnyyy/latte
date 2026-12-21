@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -66,7 +67,18 @@ var (
 	pidContext  = regexp.MustCompile(`(?m)(?:PID |(?:^| )-w |--while(?:=| )|^  )([0-9]+)\b`)
 )
 
+var candidateVersion = sync.OnceValue(func() string {
+	out, err := exec.Command(os.Getenv("LATTE_E2E_BIN"), "--version").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+})
+
 func (s *sandbox) normalize(text string, pids []int) string {
+	if v := candidateVersion(); v != "" {
+		text = strings.ReplaceAll(text, v, "<version>")
+	}
 	text = strings.ReplaceAll(text, s.bin+"/", "<fixture-bin>/")
 	text = dynamicTime.ReplaceAllString(text, "${1}<dur>")
 	text = pidContext.ReplaceAllStringFunc(text, func(token string) string {
