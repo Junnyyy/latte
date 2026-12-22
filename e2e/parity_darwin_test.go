@@ -247,6 +247,10 @@ func compare(t *testing.T, name string, got recording, allowed allowance, tokens
 	for _, r := range []*recording{&got, &want} {
 		for i := range r.Steps {
 			step := &r.Steps[i]
+			// Entry 15. Every CLI case runs with stdout on a pipe.
+			if strings.HasPrefix(name, "cli/") {
+				step.Stdout = lines(sgr.ReplaceAllString(strings.Join(step.Stdout, "\n"), ""))
+			}
 			switch allowed {
 			case helpText, completionText:
 				step.Stdout, step.Stderr = nil, nil

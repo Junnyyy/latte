@@ -14,17 +14,22 @@ import (
 	"github.com/Junnyyy/latte/internal/tui"
 )
 
-const reset = "\x1b[0m"
-
-func bold(s string) string   { return "\x1b[1m" + s + reset }
-func dim(s string) string    { return "\x1b[2m" + s + reset }
-func green(s string) string  { return "\x1b[32m" + s + reset }
-func yellow(s string) string { return "\x1b[33m" + s + reset }
-
 type command struct{ env Env }
 
 func (c command) print(s string)   { io.WriteString(c.env.Stdout, s) }
 func (c command) println(s string) { io.WriteString(c.env.Stdout, s+"\n") }
+
+func (c command) bold(s string) string   { return c.style("1", s) }
+func (c command) dim(s string) string    { return c.style("2", s) }
+func (c command) green(s string) string  { return c.style("32", s) }
+func (c command) yellow(s string) string { return c.style("33", s) }
+
+func (c command) style(sgr, s string) string {
+	if !c.env.StdoutTTY {
+		return s
+	}
+	return "\x1b[" + sgr + "m" + s + "\x1b[0m"
+}
 
 func (c command) fail(msg string) int {
 	io.WriteString(c.env.Stderr, msg+"\n")
@@ -34,25 +39,25 @@ func (c command) fail(msg string) int {
 func (c command) status(ctx context.Context) int {
 	s := c.env.Sessions.Detect(ctx)
 	if s == nil {
-		c.println(bold("☕") + " No caffeinate running")
+		c.println(c.bold("☕") + " No caffeinate running")
 		return 0
 	}
 	now := time.Now()
-	c.println(bold("☕") + " " + green("Active") + " — " + flags.Describe(s.Flags))
+	c.println(c.bold("☕") + " " + c.green("Active") + " — " + flags.Describe(s.Flags))
 	switch s.Owner.Kind {
 	case caffeinate.OwnerApp:
-		c.println(fmt.Sprintf("   Started by: %s %s", s.Owner.Name, dim(fmt.Sprintf("(PID %d)", s.Owner.PID))))
+		c.println(fmt.Sprintf("   Started by: %s %s", s.Owner.Name, c.dim(fmt.Sprintf("(PID %d)", s.Owner.PID))))
 	case caffeinate.OwnerUnknown:
 		c.println("   Started by: another app")
 	}
 	c.println("   Running for: " + caffeinate.FormatDuration(s.Elapsed(now)))
 	if s.Watching != nil {
-		c.println(fmt.Sprintf("   Until: %s exits %s", s.Watching.Name, dim(fmt.Sprintf("(PID %d)", s.Watching.PID))))
+		c.println(fmt.Sprintf("   Until: %s exits %s", s.Watching.Name, c.dim(fmt.Sprintf("(PID %d)", s.Watching.PID))))
 	}
 	if left, ok := s.Remaining(now); ok {
 		c.println("   Remaining: " + caffeinate.FormatDuration(left))
 	} else if s.Watching == nil {
-		c.println("   Duration: " + dim("indefinite"))
+		c.println("   Duration: " + c.dim("indefinite"))
 	}
 	return 0
 }
@@ -60,11 +65,11 @@ func (c command) status(ctx context.Context) int {
 func (c command) off(ctx context.Context) int {
 	s := c.env.Sessions.Detect(ctx)
 	if s == nil {
-		c.println(bold("☕") + " " + dim("No caffeinate running"))
+		c.println(c.bold("☕") + " " + c.dim("No caffeinate running"))
 		return 0
 	}
 	_ = c.env.Sessions.Kill(ctx)
-	line := bold("☕") + " " + green("Caffeinate stopped")
+	line := c.bold("☕") + " " + c.green("Caffeinate stopped")
 	if by, ok := s.Owner.DisplayName(); ok {
 		line += " (started by " + by + ")"
 	}
@@ -101,7 +106,7 @@ func (c command) start(ctx context.Context, sel selection, duration, watch *stri
 		if !ok {
 			runningEnd = "indefinite"
 		}
-		line := fmt.Sprintf("%s Caffeinate is already running (%s, %s)", yellow("⚠"), caffeinate.FormatDuration(existing.Elapsed(time.Now())), runningEnd)
+		line := fmt.Sprintf("%s Caffeinate is already running (%s, %s)", c.yellow("⚠"), caffeinate.FormatDuration(existing.Elapsed(time.Now())), runningEnd)
 		if by, ok := existing.Owner.DisplayName(); ok {
 			line += ", started by " + by
 		}
@@ -128,9 +133,9 @@ func (c command) start(ctx context.Context, sel selection, duration, watch *stri
 	} else if hasEnd {
 		headline = " " + end
 	}
-	c.println(bold("☕") + " " + green("On") + headline + " — " + flags.Describe(set.String()))
+	c.println(c.bold("☕") + " " + c.green("On") + headline + " — " + flags.Describe(set.String()))
 	if !sel.custom {
-		c.println(dim(flags.LidNote))
+		c.println(c.dim(flags.LidNote))
 	}
 	return 0
 }

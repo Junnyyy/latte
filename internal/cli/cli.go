@@ -18,7 +18,7 @@ type Env struct {
 	Stdout, Stderr io.Writer
 	// StdinTTY turns on the y/n prompt; without it the prompt says yes.
 	// StderrTTY makes a bare `latte` open the dashboard instead of printing status.
-	// StdoutTTY lets the dashboard use color.
+	// StdoutTTY turns on color.
 	StdinTTY, StdoutTTY, StderrTTY bool
 	LatteFlags                     string
 	Version                        string
