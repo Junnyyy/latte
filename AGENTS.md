@@ -145,6 +145,11 @@ break them. The v0.5.0 bump broke 4 version cases before this existed. Nobody
 saw it at first: the Release workflow runs CI before it bumps `VERSION`, and a
 push made with `GITHUB_TOKEN`, like the bump commit, starts no workflow.
 
+The CLI goldens hold the color codes 0.4.1 wrote to a pipe. The Go build writes
+color only when stdout is a terminal, so `compare` strips the codes from both
+sides of a `cli/` case. `TestPipedOutputHasNoEscapeCodes` checks that latte
+prints none, and the `tty/` goldens check the colors on a terminal.
+
 Dashboard goldens compare screen text, so they can't see color. The two
 `dashboard-styles-*` TTY cases record which SGR codes the dashboard writes.
 Add a field like their `styles` when a behavior lives in escape codes.

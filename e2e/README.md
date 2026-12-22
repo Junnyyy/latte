@@ -6,7 +6,7 @@ Set `LATTE_E2E_BIN` to an absolute path to a runnable latte binary.
 LATTE_E2E_BIN=/absolute/path/to/latte go test -count=1 ./e2e
 ```
 
-The CLI and prompt goldens include both output streams, ANSI styling, exit status and the real process arguments of the fake caffeinate sessions. The dashboard goldens show the visible 100×40 stderr terminal after each interaction, alongside its stdout and process state. The comparison allows the help, completion, framework option and newline differences listed in [DIFFERENCES.md](DIFFERENCES.md).
+The CLI and prompt goldens include both output streams, ANSI styling, exit status and the real process arguments of the fake caffeinate sessions. The dashboard goldens show the visible 100×40 stderr terminal after each interaction, alongside its stdout and process state. The comparison allows the help, completion, framework option, newline and piped-color differences listed in [DIFFERENCES.md](DIFFERENCES.md).
 
 The tests need access to the macOS process table and pseudo-terminals. If the host task sandbox blocks process discovery, run the harness from a regular macOS shell. Every latte invocation still runs under the harness's executable guard, which denies execution of the system caffeinate and pkill. The PATH shims intersect real pgrep results with each scenario's private PID inventory and verify process start time and arguments before signaling a fake. The ps in PATH is a copy of the system executable without setuid permissions or system signing entitlements. It reads the actual process table.
 
