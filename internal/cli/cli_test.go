@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -51,10 +50,8 @@ type result struct {
 	code           int
 }
 
-var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-
 func (r result) lines() []string {
-	return strings.Split(strings.TrimSuffix(ansi.ReplaceAllString(r.stdout, ""), "\n"), "\n")
+	return strings.Split(strings.TrimSuffix(r.stdout, "\n"), "\n")
 }
 
 func run(f *fakeSessions, env cli.Env, args ...string) result {
@@ -127,8 +124,8 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-func TestStatusColors(t *testing.T) {
-	r := run(&fakeSessions{running: session("-is", ownedBy(t3Owner))}, cli.Env{}, "status")
+func TestStatusColorsATerminal(t *testing.T) {
+	r := run(&fakeSessions{running: session("-is", ownedBy(t3Owner))}, cli.Env{StdoutTTY: true}, "status")
 	want := "\x1b[1m☕\x1b[0m \x1b[32mActive\x1b[0m — Mac stays awake, screen can sleep\n" +
 		"   Started by: T3 Code \x1b[2m(PID 24976)\x1b[0m\n" +
 		"   Running for: 5m\n" +
@@ -140,7 +137,7 @@ func TestStatusColors(t *testing.T) {
 
 func TestBareLatteOutsideATerminalShowsStatus(t *testing.T) {
 	r := run(&fakeSessions{}, cli.Env{}, []string{}...)
-	if r.code != 0 || r.stdout != "\x1b[1m☕\x1b[0m No caffeinate running\n" {
+	if r.code != 0 || r.stdout != "☕ No caffeinate running\n" {
 		t.Errorf("latte = %d %q", r.code, r.stdout)
 	}
 }
@@ -172,7 +169,7 @@ func TestOff(t *testing.T) {
 			}
 		})
 	}
-	r := run(&fakeSessions{}, cli.Env{}, "off")
+	r := run(&fakeSessions{}, cli.Env{StdoutTTY: true}, "off")
 	if r.stdout != "\x1b[1m☕\x1b[0m \x1b[2mNo caffeinate running\x1b[0m\n" {
 		t.Errorf("off with none running = %q", r.stdout)
 	}
@@ -247,7 +244,7 @@ func TestStart(t *testing.T) {
 
 func TestStartAsksBeforeReplacingInATerminal(t *testing.T) {
 	f := &fakeSessions{running: session("-is")}
-	r := run(f, cli.Env{StdinTTY: true, Stdin: strings.NewReader("n")}, "on")
+	r := run(f, cli.Env{StdinTTY: true, StdoutTTY: true, Stdin: strings.NewReader("n")}, "on")
 	want := "\x1b[33m⚠\x1b[0m Caffeinate is already running (5m, indefinite)\n" +
 		"Kill existing and start a new session (indefinite)? (y/n) n\n" +
 		"Cancelled.\n"
