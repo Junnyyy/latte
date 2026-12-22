@@ -161,7 +161,7 @@ The presets leave out `-m` and `-u`. Without a timeout, `caffeinate` drops both 
 
 ## For AI agents
 
-When the output is not a terminal, every command prints plain text and never prompts.
+When the output is not a terminal, every command prints plain text. When stdin is not a terminal, no command prompts.
 
 ```sh
 latte on --while claude   # stay awake until this agent session ends
