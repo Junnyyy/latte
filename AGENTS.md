@@ -120,10 +120,17 @@ run latte under `sandbox-exec` with a profile that denies running
 The fake `pgrep` and `pkill` see only the fakes each scenario started.
 
 The fake `caffeinate` adds itself to the scenario's inventory after it starts.
-latte waits 100 ms for `caffeinate` to stay up. On a loaded machine the fake
-can register after that window, and a scenario fails with `caffeinate exited
-as soon as it started`. Rerun the suite before you treat that failure as a
-bug.
+latte waits 100 ms for `caffeinate` to stay up, and on a loaded machine the
+fake can register after that window. So the fake `pgrep` waits up to 3 seconds
+for each live fake that latte spawned to register. Before it did, three CI
+attempts in a row blocked the v0.5.1 release, each in a different scenario,
+with `caffeinate exited as soon as it started`. `TestSlowFakeStart` covers it.
+Treat that message in a scenario as a real failure.
+
+Run one e2e suite at a time on a Mac, as one foreground process. `--while`
+matches process names across the whole Mac, so two suites see each other's
+`lattetestapp`, and `30m-while-ambiguous` fails. A shell can start a `&` job
+with SIGINT ignored, and then the `interrupt` signal case exits 130.
 
 `/bin/ps` is setuid, and `sandbox-exec` refuses it even with an `allow default`
 profile. The tests copy `ps` without the setuid bit and ad-hoc sign it. That

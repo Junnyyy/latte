@@ -211,6 +211,9 @@ func runFixture(scope, name string, args []string) error {
 		if os.Getenv("LATTE_E2E_FAIL_START") == "1" {
 			return fmt.Errorf("injected caffeinate start failure")
 		}
+		if os.Getenv("LATTE_E2E_SLOW_START") == "1" {
+			time.Sleep(500 * time.Millisecond)
+		}
 		return fakeCaffeinate(scope, args)
 	case "pgrep", "pkill":
 		if !slices.Equal(args, []string{"-x", "caffeinate"}) {
@@ -221,6 +224,9 @@ func runFixture(scope, name string, args []string) error {
 			if err == nil && count == 0 {
 				os.Exit(1)
 			}
+			return err
+		}
+		if err := awaitFakeRegistrations(scope, os.Getppid()); err != nil {
 			return err
 		}
 		ps, err := sandboxSessions(scope)
@@ -348,17 +354,55 @@ func readProcess(pid int) (process, error) {
 	return process{pid, ppid, strings.Join(fields[7:], " "), identity}, nil
 }
 
-func sandboxSessions(scope string) ([]process, error) {
-	data, err := os.ReadFile(filepath.Join(scope, "pids"))
-	if err != nil {
-		return nil, err
+func awaitFakeRegistrations(scope string, lattePID int) error {
+	starting := func() (bool, error) {
+		pids, err := realPgrep("-P", strconv.Itoa(lattePID), "-x", "caffeinate")
+		if err != nil {
+			return false, err
+		}
+		registered, err := registrations(scope)
+		if err != nil {
+			return false, err
+		}
+		for _, raw := range pids {
+			if _, ok := registered[raw]; ok {
+				continue
+			}
+			pid, err := strconv.Atoi(raw)
+			if err != nil {
+				return false, err
+			}
+			if _, err := readProcess(pid); err == nil {
+				return true, nil
+			}
+		}
+		return false, nil
 	}
-	out, err := exec.Command("/usr/bin/pgrep", "-x", "caffeinate").Output()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if waiting, err := starting(); err != nil || !waiting {
+			return err
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	return fmt.Errorf("a fake caffeinate did not register")
+}
+
+func realPgrep(args ...string) ([]string, error) {
+	out, err := exec.Command("/usr/bin/pgrep", args...).Output()
 	if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 1 {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("real pgrep: %w", err)
+	}
+	return strings.Fields(string(out)), nil
+}
+
+func registrations(scope string) (map[string]string, error) {
+	data, err := os.ReadFile(filepath.Join(scope, "pids"))
+	if err != nil {
+		return nil, err
 	}
 	registered := make(map[string]string)
 	for _, line := range strings.Split(string(data), "\n") {
@@ -367,8 +411,20 @@ func sandboxSessions(scope string) ([]process, error) {
 			registered[pid] = identity
 		}
 	}
+	return registered, nil
+}
+
+func sandboxSessions(scope string) ([]process, error) {
+	registered, err := registrations(scope)
+	if err != nil {
+		return nil, err
+	}
+	pids, err := realPgrep("-x", "caffeinate")
+	if err != nil {
+		return nil, err
+	}
 	var sessions []process
-	for _, raw := range strings.Fields(string(out)) {
+	for _, raw := range pids {
 		identity, ok := registered[raw]
 		if !ok {
 			continue
@@ -430,5 +486,18 @@ func TestSandboxFixtures(t *testing.T) {
 	}
 	if err := s.fixture("pkill", "-f", "caffeinate").Run(); exitCode(err) != 2 {
 		t.Fatalf("unsafe args should be refused, got %v", err)
+	}
+}
+
+func TestSlowFakeStart(t *testing.T) {
+	bin := candidate(t)
+	s := newSandbox(t, fixtureBin(t), []string{"LATTE_E2E_SLOW_START=1"})
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	if out, err := s.command(ctx, bin, "on").CombinedOutput(); err != nil {
+		t.Fatalf("latte on: %v: %s", err, out)
+	}
+	if got := len(s.sessions()); got != 1 {
+		t.Fatalf("found %d fake sessions, want 1", got)
 	}
 }
