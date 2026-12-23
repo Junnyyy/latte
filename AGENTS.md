@@ -127,6 +127,11 @@ attempts in a row blocked the v0.5.1 release, each in a different scenario,
 with `caffeinate exited as soon as it started`. `TestSlowFakeStart` covers it.
 Treat that message in a scenario as a real failure.
 
+Run one e2e suite at a time on a Mac, as one foreground process. `--while`
+matches process names across the whole Mac, so two suites see each other's
+`lattetestapp`, and `30m-while-ambiguous` fails. A shell can start a `&` job
+with SIGINT ignored, and then the `interrupt` signal case exits 130.
+
 `/bin/ps` is setuid, and `sandbox-exec` refuses it even with an `allow default`
 profile. The tests copy `ps` without the setuid bit and ad-hoc sign it. That
 copy still reads the arguments and parent PIDs of our own processes.
