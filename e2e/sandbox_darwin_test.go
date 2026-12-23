@@ -226,7 +226,7 @@ func runFixture(scope, name string, args []string) error {
 			}
 			return err
 		}
-		if err := awaitStarting(scope, os.Getppid()); err != nil {
+		if err := awaitFakeRegistrations(scope, os.Getppid()); err != nil {
 			return err
 		}
 		ps, err := sandboxSessions(scope)
@@ -354,9 +354,7 @@ func readProcess(pid int) (process, error) {
 	return process{pid, ppid, strings.Join(fields[7:], " "), identity}, nil
 }
 
-// awaitStarting waits until each live fake caffeinate that latte spawned has
-// registered. A fake runs ps first, which can outlast latte's 100 ms window.
-func awaitStarting(scope string, lattePID int) error {
+func awaitFakeRegistrations(scope string, lattePID int) error {
 	starting := func() (bool, error) {
 		pids, err := realPgrep("-P", strconv.Itoa(lattePID), "-x", "caffeinate")
 		if err != nil {
